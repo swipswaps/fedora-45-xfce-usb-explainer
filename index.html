@@ -27,7 +27,7 @@
       line-height: 1.55;
     }
     header, main, footer {
-      max-width: 1020px;
+      max-width: 1060px;
       margin: 0 auto;
       padding: 1.25rem;
     }
@@ -45,7 +45,7 @@
     .pill {
       font-family: var(--mono);
       font-size: 0.8rem;
-      padding: 0.35rem 0.7rem;
+      padding: 0.35rem 0.75rem;
       border-radius: 999px;
       border: 1px solid var(--accent);
       color: var(--accent);
@@ -57,7 +57,7 @@
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
       gap: 1rem;
     }
     .card {
@@ -66,32 +66,80 @@
       border-radius: 8px;
       padding: 1rem 1.15rem;
       margin-bottom: 1rem;
+      min-width: 0;
     }
+    /* Wrap long lines inside <pre> so SHA-256 hashes and paths never clip */
     pre {
       background: #090d13;
       border: 1px solid var(--border);
       border-radius: 6px;
       padding: 0.75rem;
-      overflow-x: auto;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
       font-family: var(--mono);
       font-size: 0.82rem;
       margin: 0.5rem 0 0;
     }
-    code { font-family: var(--mono); font-size: 0.88em; }
-    .btns { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0; }
+    code {
+      font-family: var(--mono);
+      font-size: 0.88em;
+      overflow-wrap: anywhere;
+    }
+    .btns, .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 0.6rem 0;
+      align-items: center;
+    }
+    input[type="text"], input[type="checkbox"] {
+      accent-color: var(--accent);
+    }
+    input[type="text"] {
+      flex: 1 1 260px;
+      background: #090d13;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.5rem 0.65rem;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+    }
     button {
       background: #21262d;
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 0.45rem 0.75rem;
+      padding: 0.48rem 0.8rem;
       cursor: pointer;
       font-size: 0.86rem;
     }
+    button:hover { border-color: var(--accent); }
     button.active {
       background: #1f6feb;
       border-color: #388bfd;
       color: #ffffff;
+    }
+    button.danger {
+      background: #3d1418;
+      border-color: var(--stop);
+      color: #ffdcd7;
+    }
+    .progress-wrap {
+      width: 100%;
+      height: 12px;
+      background: #090d13;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 0.6rem 0;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--ok);
+      transition: width 0.25s ease;
     }
     footer {
       border-top: 1px solid var(--border);
@@ -104,7 +152,7 @@
   <header>
     <div>
       <h1>Fedora 45 Xfce Verified USB Builder</h1>
-      <p class="sub">Dual-Plane Explainer · OpenPGP Release Verification · Mount-Guard &amp; Exclusive Descriptor Safety</p>
+      <p class="sub">Dual-Plane Explainer · OpenPGP Verification · Mount-Guard &amp; Guided ISO Imager</p>
     </div>
     <div id="plane-pill" class="pill">Plane: Static GitHub Pages</div>
   </header>
@@ -113,7 +161,7 @@
     <div class="grid">
       <section class="card">
         <h2>Fedora 45 Release &amp; Key Verification</h2>
-        <p>Authenticates Fedora 45 Xfce Live metadata against Fedora's primary signing fingerprint before evaluating disks:</p>
+        <p>Authenticates Fedora 45 Xfce Live metadata against Fedora's signing key before evaluating disks:</p>
         <pre>Release:     Fedora Xfce Live 45 (x86_64)
 Fingerprint: 4F50A6114CD5C6976A7F1179655A4B02F577861E
 Image:       Fedora-Xfce-Live-45-1.4.x86_64.iso
@@ -123,7 +171,7 @@ SHA-256:     66e695a5b1f4203822af220e30152c1e4837d640a3aabd51ac41c6ef2cb9180c</p
 
       <section class="card">
         <h2>Mount-Guard &amp; Bitmask Safety</h2>
-        <p>Prevents accidental writes to active mounts or OS drives and masks <code>O_ACCMODE</code> rather than testing <code>O_RDONLY == 0</code>:</p>
+        <p>Blocks writes to mounted or system disks and checks access mode via <code>O_ACCMODE</code>:</p>
         <pre>Protected example: /dev/sdc (8:32) with /dev/sdc1 mounted
 Access-mode mask:  (flags &amp; os.O_ACCMODE) == os.O_RDONLY
 Exclusive open:    O_WRONLY | O_EXCL (write) / O_RDONLY | O_EXCL (read)
@@ -143,17 +191,43 @@ Handoff command:   dd bs=4M conv=fsync (after post-open re-checks)</pre>
     </section>
 
     <section class="card">
-      <h2>Optional Local Read-Only Audit Plane</h2>
-      <p>Run <code>python3 local_audit_server.py</code> locally to stream JSON reports from <code>127.0.0.1:8745/api/status</code>:</p>
-      <pre id="local-bridge">Checking http://127.0.0.1:8745/api/status ...</pre>
+      <h2>Guided ISO &amp; USB Imager (Docker Backend Plane)</h2>
+      <p>When the local Docker backend is running on <code>http://127.0.0.1:8745</code>, this wizard guides you through Fedora 45 or any <code>.iso</code> file path/URL with live progress and full logs. In static mode, it displays the exact commands for your terminal.</p>
+
+      <div class="row">
+        <input id="iso-input" type="text"
+          value="https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Spins/x86_64/iso/Fedora-Xfce-Live-45-1.4.x86_64.iso"
+          placeholder="Enter local /path/to/image.iso or https://.../image.iso" />
+        <input id="sha-input" type="text"
+          value="66e695a5b1f4203822af220e30152c1e4837d640a3aabd51ac41c6ef2cb9180c"
+          placeholder="Optional expected SHA-256 (64 hex chars)" />
+        <button id="btn-inspect" class="active">1. Inspect &amp; Hash ISO</button>
+      </div>
+
+      <div class="row">
+        <input id="dev-input" type="text"
+          value="/dev/disk/by-id/usb-SanDisk_Ultra_4C530000321117105010-0:0"
+          placeholder="Target whole-disk USB path (e.g. /dev/disk/by-id/usb-...)" />
+        <label class="row" style="margin:0; font-size:0.86rem;">
+          <input id="confirm-write" type="checkbox" />
+          I understand dd overwrites the target USB drive
+        </label>
+        <button id="btn-write" class="danger">2. Start Guided dd</button>
+        <button id="btn-refresh">Refresh Status &amp; Logs</button>
+      </div>
+
+      <div class="progress-wrap"><div id="job-bar" class="progress-bar"></div></div>
+      <pre id="job-status">Backend status: probing http://127.0.0.1:8745/api/status ...</pre>
+      <pre id="job-logs">[logs] Waiting for backend connection or user action.</pre>
     </section>
   </main>
 
   <footer>
-    Static GitHub Pages Explainer with optional localhost read-only bridge · No external assets required
+    Dual-plane explainer · Static GitHub Pages + optional localhost Docker backend · Full status and log transparency
   </footer>
 
   <script>
+    const API_BASE = "http://127.0.0.1:8745";
     const SCENARIOS = {
       sdc_mounted: [
         "Candidate: /dev/sdc (8:32) SanDisk Ultra",
@@ -186,21 +260,100 @@ Handoff command:   dd bs=4M conv=fsync (after post-open re-checks)</pre>
     btns.forEach(b => b.addEventListener("click", () => setScenario(b.dataset.scenario)));
     setScenario("sdc_mounted");
 
-    (async function checkLocalBridge() {
+    let backendConnected = false;
+
+    function renderJob(payload) {
+      const job = payload.job || payload;
       const pill = document.getElementById("plane-pill");
-      const box = document.getElementById("local-bridge");
-      try {
-        const resp = await fetch("http://127.0.0.1:8745/api/status", { mode: "cors" });
-        if (!resp.ok) throw new Error("HTTP " + resp.status);
-        const json = await resp.json();
-        pill.textContent = "Plane: Dual (127.0.0.1:8745 Live)";
+      const bar = document.getElementById("job-bar");
+      const statusBox = document.getElementById("job-status");
+      const logsBox = document.getElementById("job-logs");
+
+      if (backendConnected) {
+        pill.textContent = "Plane: Dual (Docker Backend Connected)";
         pill.className = "pill live";
-        box.textContent = JSON.stringify(json, null, 2);
-      } catch (_err) {
-        pill.textContent = "Plane: Static GitHub Pages";
-        box.textContent = "Local read-only bridge not running (optional). Start with: python3 local_audit_server.py";
       }
-    })();
+
+      const pct = Number(job.progress_pct || 0);
+      bar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+
+      statusBox.textContent = [
+        `Phase:        ${job.phase || "idle"}`,
+        `Status:       ${job.message || ""}`,
+        `Progress:     ${pct}% (${job.bytes_done || 0} / ${job.bytes_total || 0} bytes)`,
+        `ISO Path:     ${job.iso_path || "(none)"}`,
+        `ISO SHA-256:  ${job.iso_sha256 || "(pending)"}`,
+        `Hash Match:   ${job.hash_match === null || job.hash_match === undefined ? "n/a" : String(job.hash_match)}`,
+        `Target USB:   ${job.target_device || "(not set)"}`,
+        `Command:      ${job.command_preview || "(none)"}`,
+        `Updated UTC:  ${job.updated_utc || ""}`
+      ].join("\n");
+
+      const lines = Array.isArray(job.logs) ? job.logs : [];
+      logsBox.textContent = lines.length ? lines.join("\n") : "[logs] No log entries yet.";
+      logsBox.scrollTop = logsBox.scrollHeight;
+    }
+
+    async function refreshStatus() {
+      const pill = document.getElementById("plane-pill");
+      const statusBox = document.getElementById("job-status");
+      try {
+        const res = await fetch(`${API_BASE}/api/status`, { mode: "cors" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        backendConnected = true;
+        renderJob(data);
+      } catch (_err) {
+        backendConnected = false;
+        pill.textContent = "Plane: Static GitHub Pages";
+        pill.className = "pill";
+        statusBox.textContent = [
+          "Docker backend not detected at http://127.0.0.1:8745 (static explainer mode active).",
+          "To enable guided ISO inspection & dd progress in the browser, run:",
+          "  docker build -t fedora-usb-backend:local .",
+          "  docker run --rm --privileged --network host -v \"$PWD:/workspace\" -v /dev:/dev fedora-usb-backend:local"
+        ].join("\n");
+      }
+    }
+
+    document.getElementById("btn-inspect").addEventListener("click", async () => {
+      const iso_source = document.getElementById("iso-input").value.trim();
+      const expected_sha256 = document.getElementById("sha-input").value.trim();
+      if (!backendConnected) {
+        alert("Docker backend not detected on 127.0.0.1:8745. Start the Docker backend first or use CLI commands shown.");
+        return;
+      }
+      const res = await fetch(`${API_BASE}/api/iso/inspect`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ iso_source, expected_sha256 })
+      });
+      const data = await res.json();
+      renderJob(data);
+    });
+
+    document.getElementById("btn-write").addEventListener("click", async () => {
+      const target_device = document.getElementById("dev-input").value.trim();
+      const confirm_write = document.getElementById("confirm-write").checked;
+      if (!backendConnected) {
+        alert("Docker backend not detected on 127.0.0.1:8745.");
+        return;
+      }
+      const res = await fetch(`${API_BASE}/api/dd/start`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ target_device, confirm_write })
+      });
+      const data = await res.json();
+      renderJob(data);
+    });
+
+    document.getElementById("btn-refresh").addEventListener("click", refreshStatus);
+
+    refreshStatus();
+    setInterval(() => {
+      if (backendConnected) refreshStatus();
+    }, 2000);
   </script>
 </body>
 </html>

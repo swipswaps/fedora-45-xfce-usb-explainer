@@ -26,7 +26,8 @@ jobs:
           test -s index.html
           test -s README.txt
           test -s requirements.txt
-          python3 -m py_compile local_audit_server.py
+          test -f Dockerfile
+          python3 -m py_compile docker_backend_server.py
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
