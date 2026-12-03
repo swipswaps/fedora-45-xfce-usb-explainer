@@ -1,20 +1,8 @@
 #!/usr/bin/env python3
 """
-Local Docker/localhost backend for the Fedora 45 Xfce USB explainer.
-
-Provides:
-- GET  /api/status & /health : backend status, workspace info, lsblk inventory,
-  and live job state.
-- GET  /api/logs           : full timestamped log stream.
-- POST /api/iso/inspect    : inspects local .iso file or downloads/hashes a
-  remote .iso URL with live progress and optional expected SHA-256.
-- POST /api/dd/start       : gated by explicit confirm_write=true, valid ISO,
-  and whole-disk /dev/ target; streams live dd progress and logs.
-
-References:
-- Python http.server: https://docs.python.org/3/library/http.server.html
-- WICG Private Network Access: https://wicg.github.io/private-network-access/
-- Linux dd(1): https://man7.org/linux/man-pages/man1/dd.1.html
+Dual-plane local Docker/localhost backend for Fedora 45 Xfce USB explainer.
+Exposes /api/status, /api/logs, /api/iso/inspect, and /api/dd/start with
+CORS and Private Network Access headers and full persistent/live logs.
 """
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -37,10 +25,10 @@ EVIDENCE_DIR = WORKSPACE / ".build-evidence"
 LOG_FILE = EVIDENCE_DIR / "guided-dd-session.log"
 DOWNLOAD_DIR = WORKSPACE / "fedora-usb-media"
 
-STATE_LOCK = threading.Lock()
-JOB_STATE = {
+LOCK = threading.Lock()
+JOB = {
     "phase": "idle",
-    "message": "Backend ready. Inspect an ISO or audit target block devices first.",
+    "message": "Docker backend online. Ready to inspect ISO or audit target block devices.",
     "progress_pct": 0.0,
     "bytes_done": 0,
     "bytes_total": 0,
@@ -56,245 +44,217 @@ JOB_STATE = {
 }
 
 
-def utc_now():
+def now_utc():
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
 
-def log_event(msg):
-    stamped = f"[{utc_now()}] {msg}"
+def log_line(msg):
+    line = f"[{now_utc()}] {msg}"
     EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
-    with STATE_LOCK:
-        JOB_STATE["logs"].append(stamped)
-        JOB_STATE["logs"] = JOB_STATE["logs"][-500:]
-        JOB_STATE["updated_utc"] = utc_now()
+    with LOCK:
+        JOB["logs"].append(line)
+        JOB["logs"] = JOB["logs"][-500:]
+        JOB["updated_utc"] = now_utc()
     with open(LOG_FILE, "a", encoding="utf-8") as fh:
-        fh.write(stamped + "\n")
-    sys.stdout.write(stamped + "\n")
+        fh.write(line + "\n")
+    sys.stdout.write(line + "\n")
     sys.stdout.flush()
 
 
-def update_job(**fields):
-    with STATE_LOCK:
-        JOB_STATE.update(fields)
-        JOB_STATE["updated_utc"] = utc_now()
+def set_state(**kw):
+    with LOCK:
+        JOB.update(kw)
+        JOB["updated_utc"] = now_utc()
 
 
-def snapshot_job():
-    with STATE_LOCK:
-        return json.loads(json.dumps(JOB_STATE))
+def snap_job():
+    with LOCK:
+        return json.loads(json.dumps(JOB))
 
 
-def query_lsblk():
+def read_lsblk():
     if not shutil.which("lsblk"):
-        return {"available": False, "reason": "lsblk binary not found", "blockdevices": []}
-    proc = subprocess.run(
+        return {"available": False, "reason": "lsblk not available", "blockdevices": []}
+    p = subprocess.run(
         ["lsblk", "--json", "--bytes", "--paths", "--tree",
          "--output", "NAME,PATH,TYPE,SIZE,RO,RM,TRAN,MODEL,MOUNTPOINTS"],
         capture_output=True,
         text=True,
         timeout=10,
     )
-    if proc.returncode != 0:
-        return {
-            "available": False,
-            "reason": f"lsblk exit {proc.returncode}: {proc.stderr.strip()}",
-            "blockdevices": [],
-        }
+    if p.returncode != 0:
+        return {"available": False, "reason": p.stderr.strip(), "blockdevices": []}
     try:
-        parsed = json.loads(proc.stdout)
-        return {"available": True, "blockdevices": parsed.get("blockdevices", [])}
+        data = json.loads(p.stdout)
+        return {"available": True, "blockdevices": data.get("blockdevices", [])}
     except Exception as exc:
-        return {"available": False, "reason": f"lsblk JSON parse error: {exc}", "blockdevices": []}
+        return {"available": False, "reason": str(exc), "blockdevices": []}
 
 
-def hash_iso_file(iso_file, expected_sha=""):
-    p = Path(iso_file)
+def hash_iso(path_obj, expected_sha=""):
+    p = Path(path_obj)
     total = p.stat().st_size
-    digest = hashlib.sha256()
+    h = hashlib.sha256()
     done = 0
-    chunk_size = 4 * 1024 * 1024
-    update_job(
-        phase="hashing",
-        message=f"Hashing {p.name} ({total} bytes)...",
-        bytes_done=0,
-        bytes_total=total,
-        progress_pct=0.0,
-    )
-    log_event(f"Hashing ISO: {p} ({total} bytes)")
+    set_state(phase="hashing", message=f"Hashing {p.name}...", bytes_done=0, bytes_total=total, progress_pct=0.0)
+    log_line(f"Hashing ISO: {p} ({total} bytes)")
     with open(p, "rb") as fh:
         while True:
-            buf = fh.read(chunk_size)
-            if not buf:
+            chunk = fh.read(4 * 1024 * 1024)
+            if not chunk:
                 break
-            digest.update(buf)
-            done += len(buf)
+            h.update(chunk)
+            done += len(chunk)
             pct = round((done / total) * 100.0, 2) if total > 0 else 100.0
-            update_job(bytes_done=done, bytes_total=total, progress_pct=pct)
+            set_state(bytes_done=done, bytes_total=total, progress_pct=pct)
 
-    actual_hex = digest.hexdigest().lower()
-    exp_clean = (expected_sha or "").strip().lower()
-    if exp_clean and re.fullmatch(r"[0-9a-f]{64}", exp_clean):
-        match_flag = (actual_hex == exp_clean)
-    else:
-        match_flag = None
-
-    log_event(f"SHA-256 computed: {actual_hex} (match_expected={match_flag})")
-    update_job(
+    digest = h.hexdigest().lower()
+    exp = (expected_sha or "").strip().lower()
+    matched = (digest == exp) if (exp and re.fullmatch(r"[0-9a-f]{64}", exp)) else None
+    log_line(f"SHA-256 finished: {digest} (match_expected={matched})")
+    set_state(
         phase="ready_to_write",
-        message="ISO verified. Check mount state and confirm target USB before dd.",
+        message="ISO hashed. Verify unmounted target USB and check gates before dd.",
         iso_path=str(p),
-        iso_sha256=actual_hex,
-        expected_sha256=exp_clean,
-        hash_match=match_flag,
+        iso_sha256=digest,
+        expected_sha256=exp,
+        hash_match=matched,
         bytes_done=total,
         bytes_total=total,
         progress_pct=100.0,
     )
 
 
-def handle_iso_inspect(body):
-    source = (body.get("iso_source") or "").strip()
-    expected_sha = (body.get("expected_sha256") or "").strip().lower()
-    if not source:
-        log_event("ERROR: iso_source is empty.")
-        update_job(phase="error", message="Provide a local .iso path or http(s):// .iso URL.")
-        return snapshot_job()
+def handle_inspect(req):
+    src = (req.get("iso_source") or "").strip()
+    exp = (req.get("expected_sha256") or "").strip().lower()
+    if not src:
+        log_line("ERROR: iso_source empty.")
+        set_state(phase="error", message="Provide a local .iso path or http(s):// .iso URL.")
+        return snap_job()
 
-    if source.startswith("https://") or source.startswith("http://"):
+    if src.startswith("https://") or src.startswith("http://"):
         DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
-        fname = source.split("/")[-1].split("?")[0] or "image.iso"
+        fname = src.split("/")[-1].split("?")[0] or "image.iso"
         if not fname.endswith(".iso"):
-            fname = f"{fname}.iso"
+            fname = fname + ".iso"
         dest = DOWNLOAD_DIR / fname
-        log_event(f"Downloading ISO URL: {source} -> {dest}")
-        update_job(phase="downloading", message=f"Downloading {fname}...", progress_pct=0.0, bytes_done=0, bytes_total=0)
+        log_line(f"Downloading ISO: {src} -> {dest}")
+        set_state(phase="downloading", message=f"Downloading {fname}...", progress_pct=0.0, bytes_done=0, bytes_total=0)
         try:
-            with urllib.request.urlopen(source, timeout=60) as resp:
+            with urllib.request.urlopen(src, timeout=60) as resp:
                 total = int(resp.headers.get("Content-Length") or "0")
                 done = 0
                 with open(dest, "wb") as out:
                     while True:
-                        chunk = resp.read(1024 * 1024)
-                        if not chunk:
+                        buf = resp.read(1024 * 1024)
+                        if not buf:
                             break
-                        out.write(chunk)
-                        done += len(chunk)
+                        out.write(buf)
+                        done += len(buf)
                         pct = round((done / total) * 100.0, 2) if total > 0 else 0.0
-                        update_job(bytes_done=done, bytes_total=total, progress_pct=pct)
-            log_event(f"Download complete: {dest} ({done} bytes)")
-            hash_iso_file(dest, expected_sha)
+                        set_state(bytes_done=done, bytes_total=total, progress_pct=pct)
+            log_line(f"Download complete: {dest} ({done} bytes)")
+            hash_iso(dest, exp)
         except Exception as exc:
-            log_event(f"ERROR downloading ISO: {exc!r}")
-            update_job(phase="error", message=f"Download error: {exc}")
+            log_line(f"ERROR downloading ISO: {exc!r}")
+            set_state(phase="error", message=f"Download failed: {exc}")
     else:
-        local_path = Path(source)
-        if not local_path.is_absolute():
-            local_path = (WORKSPACE / local_path).resolve()
-        if not local_path.is_file():
-            msg = f"Local ISO file not found: {local_path}"
-            log_event(f"ERROR: {msg}")
-            update_job(phase="error", message=msg)
-            return snapshot_job()
-        hash_iso_file(local_path, expected_sha)
+        lp = Path(src)
+        if not lp.is_absolute():
+            lp = (WORKSPACE / lp).resolve()
+        if not lp.is_file():
+            msg = f"Local ISO file not found: {lp}"
+            log_line(f"ERROR: {msg}")
+            set_state(phase="error", message=msg)
+            return snap_job()
+        hash_iso(lp, exp)
 
-    return snapshot_job()
+    return snap_job()
 
 
-def handle_dd_start(body):
-    confirm_write = bool(body.get("confirm_write", False))
-    target_dev = (body.get("target_device") or "").strip()
-    snap = snapshot_job()
-    iso_path = (body.get("iso_path") or snap.get("iso_path") or "").strip()
+def handle_dd(req):
+    confirmed = bool(req.get("confirm_write", False))
+    dev = (req.get("target_device") or "").strip()
+    cur = snap_job()
+    iso_p = (req.get("iso_path") or cur.get("iso_path") or "").strip()
 
-    if not confirm_write:
-        msg = "Blocked: confirm_write must be explicitly checked before starting dd."
-        log_event(msg)
-        update_job(phase="blocked", message=msg)
-        return snapshot_job()
+    if not confirmed:
+        msg = "Blocked: confirm_write must be true before starting dd."
+        log_line(msg)
+        set_state(phase="blocked", message=msg)
+        return snap_job()
 
-    if not iso_path or not Path(iso_path).is_file():
-        msg = f"Blocked: valid ISO file required before dd (got: {iso_path!r})."
-        log_event(msg)
-        update_job(phase="blocked", message=msg)
-        return snapshot_job()
+    if not iso_p or not Path(iso_p).is_file():
+        msg = f"Blocked: valid ISO file required (got {iso_p!r})."
+        log_line(msg)
+        set_state(phase="blocked", message=msg)
+        return snap_job()
 
-    if not target_dev or not target_dev.startswith("/dev/"):
-        msg = f"Blocked: target_device must start with /dev/ (got: {target_dev!r})."
-        log_event(msg)
-        update_job(phase="blocked", message=msg)
-        return snapshot_job()
+    if not dev or not dev.startswith("/dev/"):
+        msg = f"Blocked: target_device must start with /dev/ (got {dev!r})."
+        log_line(msg)
+        set_state(phase="blocked", message=msg)
+        return snap_job()
 
-    if "/dev/disk/by-id/" in target_dev and "-part" in Path(target_dev).name:
-        msg = f"Blocked: refusing partition symlink {target_dev}; select whole-disk target."
-        log_event(msg)
-        update_job(phase="blocked", message=msg)
-        return snapshot_job()
+    if "/dev/disk/by-id/" in dev and "-part" in Path(dev).name:
+        msg = f"Blocked: refusing partition symlink {dev}; select whole-disk device."
+        log_line(msg)
+        set_state(phase="blocked", message=msg)
+        return snap_job()
 
     if not shutil.which("dd"):
-        msg = "Blocked: dd executable not found."
-        log_event(msg)
-        update_job(phase="blocked", message=msg)
-        return snapshot_job()
+        msg = "Blocked: dd not installed."
+        log_line(msg)
+        set_state(phase="blocked", message=msg)
+        return snap_job()
 
-    iso_size = Path(iso_path).stat().st_size
-    cmd = ["dd", f"if={iso_path}", f"of={target_dev}", "bs=4M", "status=progress", "conv=fsync"]
-    cmd_display = " ".join(cmd)
-    log_event(f"Starting explicit guided dd: {cmd_display}")
-    update_job(
+    total = Path(iso_p).stat().st_size
+    cmd = ["dd", f"if={iso_p}", f"of={dev}", "bs=4M", "status=progress", "conv=fsync"]
+    cmd_txt = " ".join(cmd)
+    log_line(f"Starting explicit dd: {cmd_txt}")
+    set_state(
         phase="writing",
-        message=f"Writing {Path(iso_path).name} -> {target_dev}...",
-        target_device=target_dev,
-        command_preview=cmd_display,
+        message=f"Writing {Path(iso_p).name} -> {dev}...",
+        target_device=dev,
+        command_preview=cmd_txt,
         bytes_done=0,
-        bytes_total=iso_size,
+        bytes_total=total,
         progress_pct=0.0,
         return_code=None,
     )
 
-    def _worker():
+    def _run():
         try:
-            proc = subprocess.Popen(
-                cmd,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                text=True,
-                bufsize=1,
-            )
+            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
             assert proc.stdout is not None
             for raw in proc.stdout:
                 line = raw.strip()
                 if not line:
                     continue
-                log_event(f"[dd] {line}")
+                log_line(f"[dd] {line}")
                 m = re.match(r"^\s*(\d+)\s+bytes\b", line)
-                if m and iso_size > 0:
-                    copied = int(m.group(1))
-                    pct = min(100.0, round((copied / iso_size) * 100.0, 2))
-                    update_job(bytes_done=copied, progress_pct=pct)
+                if m and total > 0:
+                    done = int(m.group(1))
+                    set_state(bytes_done=done, progress_pct=min(100.0, round((done / total) * 100.0, 2)))
             rc = proc.wait()
             if rc == 0:
-                log_event(f"dd finished cleanly (exit 0) on {target_dev}.")
-                update_job(
-                    phase="completed",
-                    message=f"Write completed cleanly to {target_dev} (exit 0).",
-                    progress_pct=100.0,
-                    bytes_done=iso_size,
-                    return_code=0,
-                )
+                log_line(f"dd completed (exit 0) on {dev}.")
+                set_state(phase="completed", message=f"dd completed (exit 0) on {dev}.", progress_pct=100.0, bytes_done=total, return_code=0)
             else:
-                log_event(f"dd exited with status {rc}.")
-                update_job(phase="error", message=f"dd failed with exit code {rc}.", return_code=rc)
+                log_line(f"dd failed with exit code {rc}.")
+                set_state(phase="error", message=f"dd failed with exit code {rc}.", return_code=rc)
         except Exception as exc:
-            log_event(f"ERROR running dd: {exc!r}")
-            update_job(phase="error", message=f"dd execution error: {exc}", return_code=-1)
+            log_line(f"ERROR executing dd: {exc!r}")
+            set_state(phase="error", message=f"dd error: {exc}", return_code=-1)
 
-    threading.Thread(target=_worker, daemon=True).start()
-    return snapshot_job()
+    threading.Thread(target=_run, daemon=True).start()
+    return snap_job()
 
 
-class DualPlaneHandler(BaseHTTPRequestHandler):
-    def _send_headers(self, status_code):
-        self.send_response(status_code)
+class Handler(BaseHTTPRequestHandler):
+    def _headers(self, code):
+        self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
@@ -302,53 +262,53 @@ class DualPlaneHandler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Private-Network", "true")
         self.end_headers()
 
-    def _read_body(self):
-        clen = int(self.headers.get("Content-Length") or "0")
-        if clen <= 0:
+    def _json_body(self):
+        n = int(self.headers.get("Content-Length") or "0")
+        if n <= 0:
             return {}
-        return json.loads(self.rfile.read(clen).decode("utf-8"))
+        return json.loads(self.rfile.read(n).decode("utf-8"))
 
     def do_OPTIONS(self):
-        self._send_headers(204)
+        self._headers(204)
 
     def do_GET(self):
         if self.path in ("/api/status", "/health"):
-            payload = {
+            body = {
                 "ok": True,
-                "service": "fedora-usb-docker-backend",
+                "backend": "docker-dual-plane",
                 "workspace": str(WORKSPACE),
                 "builder_present": (WORKSPACE / "fedora_xfce_usb.py").is_file(),
-                "lsblk": query_lsblk(),
-                "job": snapshot_job(),
+                "lsblk": read_lsblk(),
+                "job": snap_job(),
             }
-            self._send_headers(200)
-            self.wfile.write(json.dumps(payload, indent=2).encode("utf-8"))
+            self._headers(200)
+            self.wfile.write(json.dumps(body, indent=2).encode("utf-8"))
         elif self.path == "/api/logs":
-            snap = snapshot_job()
-            self._send_headers(200)
-            self.wfile.write(json.dumps({"ok": True, "logs": snap["logs"]}, indent=2).encode("utf-8"))
+            st = snap_job()
+            self._headers(200)
+            self.wfile.write(json.dumps({"ok": True, "logs": st["logs"]}, indent=2).encode("utf-8"))
         else:
-            self._send_headers(404)
+            self._headers(404)
             self.wfile.write(b'{"ok":false,"error":"not_found"}')
 
     def do_POST(self):
         try:
-            body = self._read_body()
+            req = self._json_body()
         except Exception as exc:
-            self._send_headers(400)
+            self._headers(400)
             self.wfile.write(json.dumps({"ok": False, "error": f"bad_json: {exc}"}).encode("utf-8"))
             return
 
         if self.path == "/api/iso/inspect":
-            st = handle_iso_inspect(body)
-            self._send_headers(200)
+            st = handle_inspect(req)
+            self._headers(200)
             self.wfile.write(json.dumps({"ok": True, "job": st}, indent=2).encode("utf-8"))
         elif self.path == "/api/dd/start":
-            st = handle_dd_start(body)
-            self._send_headers(200)
+            st = handle_dd(req)
+            self._headers(200)
             self.wfile.write(json.dumps({"ok": True, "job": st}, indent=2).encode("utf-8"))
         else:
-            self._send_headers(404)
+            self._headers(404)
             self.wfile.write(b'{"ok":false,"error":"not_found"}')
 
     def log_message(self, fmt, *args):
@@ -357,12 +317,12 @@ class DualPlaneHandler(BaseHTTPRequestHandler):
 
 
 def main():
-    log_event(f"Docker backend listening on http://{HOST}:{PORT} (workspace={WORKSPACE})")
-    srv = ThreadingHTTPServer((HOST, PORT), DualPlaneHandler)
+    log_line(f"Docker backend serving on http://{HOST}:{PORT} (workspace={WORKSPACE})")
+    srv = ThreadingHTTPServer((HOST, PORT), Handler)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
-        log_event("Docker backend stopped by user.")
+        log_line("Docker backend stopped.")
         srv.server_close()
 
 

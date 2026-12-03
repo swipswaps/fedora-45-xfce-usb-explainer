@@ -168,7 +168,7 @@
   <header>
     <div>
       <h1>Fedora 45 Xfce Verified USB Builder</h1>
-      <p class="sub">Dual-Plane Explainer · Embedded Manual &amp; Guided Steps · Docker Backend Detection</p>
+      <p class="sub">Dual-Plane Explainer · Embedded Manual Steps A–D · Docker Backend Detection</p>
     </div>
     <div id="plane-pill" class="pill">Plane: Static GitHub Pages</div>
   </header>
@@ -197,7 +197,7 @@ Handoff command:   dd bs=4M conv=fsync (after post-open re-checks)</pre>
 
     <section class="card">
       <h2>Step-by-Step Manual &amp; Local Environment Checklist (With Step Gates)</h2>
-      <p>Complete each check in order before launching or writing to a USB device. Every command block has a one-click copy button and a step gate so nothing runs out of order.</p>
+      <p>Complete Steps A–D in order with verification checks before starting a write operation.</p>
 
       <div class="step-item">
         <div class="step-head">
@@ -206,7 +206,8 @@ Handoff command:   dd bs=4M conv=fsync (after post-open re-checks)</pre>
         </div>
         <pre id="cmd-step-a">cd /home/owner/Documents/6b1054c5-5294-83ea-83ee-402242860c73/repo
 sudo systemctl start docker.service
-docker info --format 'ServerVersion={{.ServerVersion}} Driver={{.Driver}}'</pre>
+for i in 1 2 3 4 5 6 7 8 9 10 12; do sudo docker info > /dev/null && break; sleep 1; done
+sudo docker info --format 'ServerVersion={{.ServerVersion}} Driver={{.Driver}}'</pre>
         <div class="btns">
           <button type="button" data-copy="cmd-step-a">Copy Step A Commands</button>
         </div>
@@ -217,8 +218,8 @@ docker info --format 'ServerVersion={{.ServerVersion}} Driver={{.Driver}}'</pre>
           <h3>Step B: Build &amp; Start Local Docker Backend (127.0.0.1:8745)</h3>
           <label><input type="checkbox" class="step-gate" data-step="b" /> Step B verified</label>
         </div>
-        <pre id="cmd-step-b">docker build -t fedora-usb-backend:local .
-docker run --rm --privileged --network host \
+        <pre id="cmd-step-b">sudo docker build -t fedora-usb-backend:local .
+sudo docker run --rm --privileged --network host \
   -v /home/owner/Documents/6b1054c5-5294-83ea-83ee-402242860c73/repo:/workspace \
   -v /dev:/dev \
   -e BIND_HOST=127.0.0.1 \
@@ -257,7 +258,7 @@ ls -l /dev/disk/by-id/usb-*</pre>
         </div>
       </div>
 
-      <div id="gate-summary" class="warn-text">Checklist status: 0/4 steps checked. Complete Steps A–D before starting a destructive write.</div>
+      <div id="gate-summary" class="warn-text">Checklist status: 0/4 steps checked. Complete Steps A–D before starting a write.</div>
     </section>
 
     <section class="card">
@@ -273,7 +274,7 @@ ls -l /dev/disk/by-id/usb-*</pre>
 
     <section class="card">
       <h2>Guided Fedora 45 / Custom ISO &amp; USB Imager (Docker Backend Plane)</h2>
-      <p>Automatically probes <code>http://127.0.0.1:8745/api/status</code>. When connected, runs ISO inspection/hashing and gated <code>dd</code> with live progress, status, and full logs.</p>
+      <p>Probes <code>http://127.0.0.1:8745/api/status</code> and switches automatically to Docker backend mode when reachable.</p>
 
       <div class="row">
         <input id="iso-input" type="text"
@@ -304,7 +305,7 @@ ls -l /dev/disk/by-id/usb-*</pre>
   </main>
 
   <footer>
-    Dual-plane explainer · Embedded manual &amp; step gates + static GitHub Pages + optional localhost Docker backend
+    Dual-plane explainer · Embedded Steps A–D + step gates + Docker backend detection
   </footer>
 
   <script>
@@ -351,7 +352,7 @@ ls -l /dev/disk/by-id/usb-*</pre>
           const prev = btn.textContent;
           btn.textContent = "Copied!";
           setTimeout(() => { btn.textContent = prev; }, 1200);
-        } catch (_) {
+        } catch (err) {
           btn.textContent = "Select text to copy";
         }
       });
@@ -364,10 +365,10 @@ ls -l /dev/disk/by-id/usb-*</pre>
       const total = stepBoxes.length;
       if (checked === total) {
         gateSummary.className = "ok-text";
-        gateSummary.textContent = `Checklist status: ${checked}/${total} steps verified. All prerequisite checks marked complete.`;
+        gateSummary.textContent = `Checklist status: ${checked}/${total} steps verified.`;
       } else {
         gateSummary.className = "warn-text";
-        gateSummary.textContent = `Checklist status: ${checked}/${total} steps verified. Complete Steps A–D before starting a destructive write.`;
+        gateSummary.textContent = `Checklist status: ${checked}/${total} steps verified. Complete Steps A–D before starting a write.`;
       }
     }
     stepBoxes.forEach(cb => cb.addEventListener("change", refreshStepGates));
@@ -416,13 +417,13 @@ ls -l /dev/disk/by-id/usb-*</pre>
         const data = await res.json();
         backendConnected = true;
         renderJob(data);
-      } catch (_err) {
+      } catch (err) {
         backendConnected = false;
         pill.textContent = "Plane: Static GitHub Pages";
         pill.className = "pill";
         statusBox.textContent = [
           "Docker backend not detected at http://127.0.0.1:8745 (static explainer mode active).",
-          "Follow Steps A–C above to start docker.service, run fedora-usb-backend:local, and test /api/status."
+          "Complete Steps A–C above to start docker.service, run fedora-usb-backend:local, and verify /api/status."
         ].join("\n");
       }
     }
@@ -455,7 +456,7 @@ ls -l /dev/disk/by-id/usb-*</pre>
         return;
       }
       if (!allChecked) {
-        alert("Complete and check Steps A–D in the checklist before starting dd.");
+        alert("Complete and check Steps A–D first.");
         return;
       }
       if (!confirm_write) {
