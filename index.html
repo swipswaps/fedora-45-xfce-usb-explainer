@@ -3,267 +3,538 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Fedora 45 Xfce Verified USB Builder — Dual-Plane Explainer</title>
+  <title>Fedora 45 Xfce Verified USB Builder — GitHub Pages Explainer</title>
   <style>
-    :root{--bg:#0d1117;--card:#161b22;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--accent:#58a6ff;--ok:#3fb950;--warn:#d29922;--stop:#f85149;--mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;--sans:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-    *{box-sizing:border-box}
-    body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--text);line-height:1.55}
-    header,main,footer{max-width:1080px;margin:0 auto;padding:1.25rem}
-    header{border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem}
-    h1{font-size:1.45rem;margin:0 0 .25rem}
-    h2{font-size:1.12rem;margin:0 0 .65rem;color:var(--accent)}
-    h3{font-size:.98rem;margin:0 0 .4rem}
-    .sub{color:var(--muted);margin:0;font-size:.92rem}
-    .pill{font-family:var(--mono);font-size:.8rem;padding:.35rem .75rem;border-radius:999px;border:1px solid var(--accent);color:var(--accent);background:var(--card)}
-    .pill.live{border-color:var(--ok);color:var(--ok)}
-    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1rem}
-    .card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:1rem 1.15rem;margin-bottom:1rem;min-width:0}
-    pre{background:#090d13;border:1px solid var(--border);border-radius:6px;padding:.75rem;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font-family:var(--mono);font-size:.82rem;margin:.5rem 0 0}
-    code{font-family:var(--mono);font-size:.88em;overflow-wrap:anywhere}
-    .btns,.row{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0;align-items:center}
-    .step-item{border:1px solid var(--border);border-radius:6px;padding:.75rem .9rem;margin-bottom:.75rem;background:#0e131a}
-    .step-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.5rem}
-    input[type="text"]{flex:1 1 250px;background:#090d13;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:.48rem .65rem;font-family:var(--mono);font-size:.84rem}
-    button{background:#21262d;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:.44rem .75rem;cursor:pointer;font-size:.85rem}
-    button:hover{border-color:var(--accent)}
-    button.active{background:#1f6feb;border-color:#388bfd;color:#fff}
-    button.danger{background:#3d1418;border-color:var(--stop);color:#ffdcd7}
-    .progress-wrap{width:100%;height:12px;background:#090d13;border:1px solid var(--border);border-radius:999px;overflow:hidden;margin:.6rem 0}
-    .progress-bar{height:100%;width:0%;background:var(--ok);transition:width .25s ease}
-    .ok-text{color:var(--ok);font-family:var(--mono);font-size:.82rem}
-    .warn-text{color:var(--warn);font-family:var(--mono);font-size:.82rem}
-    footer{border-top:1px solid var(--border);color:var(--muted);font-size:.85rem}
+    :root {
+      --bg: #0d1117;
+      --card: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --ok: #3fb950;
+      --warn: #d29922;
+      --stop: #f85149;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    header, main, footer {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 1.25rem;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+    h1 { font-size: 1.45rem; margin: 0 0 0.25rem; }
+    h2 { font-size: 1.12rem; margin: 0 0 0.65rem; color: var(--accent); }
+    h3 { font-size: 0.98rem; margin: 0 0 0.4rem; color: var(--text); }
+    .sub { color: var(--muted); margin: 0; font-size: 0.92rem; }
+    .pill {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      background: var(--card);
+    }
+    .pill.live {
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.15rem;
+      margin-bottom: 1rem;
+      min-width: 0;
+    }
+    pre {
+      background: #090d13;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.75rem;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      margin: 0.5rem 0 0;
+    }
+    code {
+      font-family: var(--mono);
+      font-size: 0.88em;
+      overflow-wrap: anywhere;
+    }
+    .btns, .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 0.6rem 0;
+      align-items: center;
+    }
+    .step-item {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.75rem 0.9rem;
+      margin-bottom: 0.75rem;
+      background: #0e131a;
+    }
+    .step-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    input[type="text"], input[type="checkbox"] {
+      accent-color: var(--accent);
+    }
+    input[type="text"] {
+      flex: 1 1 250px;
+      background: #090d13;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.48rem 0.65rem;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+    }
+    button {
+      background: #21262d;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.44rem 0.75rem;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active {
+      background: #1f6feb;
+      border-color: #388bfd;
+      color: #ffffff;
+    }
+    button.danger {
+      background: #3d1418;
+      border-color: var(--stop);
+      color: #ffdcd7;
+    }
+    .progress-wrap {
+      width: 100%;
+      height: 12px;
+      background: #090d13;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 0.6rem 0;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--ok);
+      transition: width 0.25s ease;
+    }
+    .ok-text { color: var(--ok); font-family: var(--mono); font-size: 0.82rem; }
+    .warn-text { color: var(--warn); font-family: var(--mono); font-size: 0.82rem; }
+    footer {
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
   </style>
 </head>
 <body>
-<header>
-  <div><h1>Fedora 45 Xfce Verified USB Builder</h1>
-  <p class="sub">Dual-Plane Explainer · Embedded Manual &amp; Guided Steps · Docker Backend Detection</p></div>
-  <div id="plane-pill" class="pill">Plane: Static GitHub Pages</div>
-</header>
-<main>
-<div class="grid">
-<section class="card"><h2>Fedora 45 Release &amp; Key Verification</h2>
-<p>Authenticates Fedora 45 Xfce Live metadata against Fedora's signing fingerprint:</p>
-<pre>Release:     Fedora Xfce Live 45 (x86_64)
+  <header>
+    <div>
+      <h1>Fedora 45 Xfce Verified USB Builder</h1>
+      <p class="sub">Dual-Plane Explainer · Embedded Manual Steps A–D · Non-Booting USB Diagnostics</p>
+    </div>
+    <div id="plane-pill" class="pill">Plane: Static GitHub Pages</div>
+  </header>
+
+  <main>
+    <div class="grid">
+      <section class="card">
+        <h2>Fedora 45 Release &amp; Key Verification</h2>
+        <p>Authenticates Fedora 45 Xfce Live metadata against Fedora's signing fingerprint before evaluating block devices:</p>
+        <pre>Release:     Fedora Xfce Live 45 (x86_64)
 Fingerprint: 4F50A6114CD5C6976A7F1179655A4B02F577861E
 Image:       Fedora-Xfce-Live-45-1.4.x86_64.iso
 Size:        3,002,775,552 bytes
 SHA-256:     66e695a5b1f4203822af220e30152c1e4837d640a3aabd51ac41c6ef2cb9180c</pre>
-</section>
-<section class="card"><h2>Mount-Guard &amp; Bitmask Safety</h2>
-<p>Protects mounted partitions and system drives; checks access modes via <code>O_ACCMODE</code>:</p>
-<pre>Protected example: /dev/sdc (8:32) with /dev/sdc1 mounted
+      </section>
+
+      <section class="card">
+        <h2>Mount-Guard &amp; Bitmask Safety</h2>
+        <p>Protects mounted partitions and system drives, and checks open access modes via <code>O_ACCMODE</code>:</p>
+        <pre>Dynamic rule:      Never guess sdX; resolve via lsblk + /dev/disk/by-id/usb-*
+Mount guard:       Refuse writes while any partition (e.g. /dev/sdb1) is mounted
 Access-mode mask:  (flags &amp; os.O_ACCMODE) == os.O_RDONLY
 Exclusive open:    O_WRONLY | O_EXCL (write) / O_RDONLY | O_EXCL (read)
-Handoff command:   dd bs=4M conv=fsync (after post-open re-checks)</pre>
-</section>
-</div>
+Handoff command:   dd bs=4M conv=fsync + sync (after post-open re-checks)</pre>
+      </section>
+    </div>
 
-<section class="card"><h2>Step-by-Step Manual &amp; Local Environment Checklist</h2>
-<p>Each command block has a copy button and a step gate. Complete Steps A–D before starting a write.</p>
+    <section class="card">
+      <h2>Non-Booting Thunar-Mounted USB ("Fedora Xfce-Live-45") Troubleshooting</h2>
+      <p>If a <code>dd</code> USB mounts in Thunar as <code>Fedora Xfce-Live-45</code> but fails to boot, check these four causes:</p>
+      <pre>1. Unmount Thunar auto-mount before re-writing or checking:
+   udisksctl unmount -b /dev/sdb1   (or check actual mountpoint with lsblk)
+2. Flush/fsync writes completely so tail/boot sectors are not buffered:
+   dd if=Fedora-Xfce-Live-45-1.4.x86_64.iso of=/dev/sdb bs=4M status=progress conv=fsync && sync
+3. Confirm whole-disk target vs partition symlink:
+   Write to whole disk (/dev/sdb or /dev/disk/by-id/usb-... without -partN)
+4. Firmware boot menu mode:
+   Select the USB stick's UEFI boot entry in firmware boot menu (or check Secure Boot / CSM mode)</pre>
+    </section>
 
-<div class="step-item">
-<div class="step-head"><h3>Step A: Start Docker Service &amp; Confirm Daemon</h3>
-<label><input type="checkbox" class="step-gate" data-step="a"> Step A verified</label></div>
-<pre id="cmd-a">sudo systemctl enable --now docker.service
-docker info --format 'ServerVersion={{.ServerVersion}} Driver={{.Driver}}'</pre>
-<div class="btns"><button data-copy="cmd-a">Copy Step A</button></div>
-</div>
+    <section class="card">
+      <h2>Step-by-Step Manual &amp; Local Environment Checklist (With Step Gates)</h2>
+      <p>Complete Steps A–D in order with verification checks before starting a write operation.</p>
 
-<div class="step-item">
-<div class="step-head"><h3>Step B: Build &amp; Run Backend (127.0.0.1:8745)</h3>
-<label><input type="checkbox" class="step-gate" data-step="b"> Step B verified</label></div>
-<pre id="cmd-b">docker build -t fedora-usb-backend:local .
-docker run -d --name fedora-usb-backend --network host --privileged \
+      <div class="step-item">
+        <div class="step-head">
+          <h3>Step A: Start Docker Service &amp; Confirm Daemon</h3>
+          <label><input type="checkbox" class="step-gate" data-step="a" /> Step A verified</label>
+        </div>
+        <pre id="cmd-step-a">cd /home/owner/Documents/6b1054c5-5294-83ea-83ee-402242860c73/repo
+sudo systemctl start docker.service
+for i in 1 2 3 4 5 6 7 8 9 10 12; do sudo docker info >/dev/null && break; sleep 1; done
+sudo docker info --format 'ServerVersion={{.ServerVersion}} Driver={{.Driver}}'</pre>
+        <div class="btns">
+          <button type="button" data-copy="cmd-step-a">Copy Step A Commands</button>
+        </div>
+      </div>
+
+      <div class="step-item">
+        <div class="step-head">
+          <h3>Step B: Build &amp; Start Local Docker Backend (127.0.0.1:8745)</h3>
+          <label><input type="checkbox" class="step-gate" data-step="b" /> Step B verified</label>
+        </div>
+        <pre id="cmd-step-b">sudo docker build -t fedora-usb-backend:local .
+sudo docker run --rm --privileged --network host \
   -v /home/owner/Documents/6b1054c5-5294-83ea-83ee-402242860c73/repo:/workspace \
   -v /dev:/dev \
-  -e BIND_HOST=127.0.0.1 -e PORT=8745 -e WORKSPACE_DIR=/workspace \
+  -e BIND_HOST=127.0.0.1 \
+  -e PORT=8745 \
+  -e WORKSPACE_DIR=/workspace \
   fedora-usb-backend:local</pre>
-<div class="btns"><button data-copy="cmd-b">Copy Step B</button></div>
-</div>
+        <div class="btns">
+          <button type="button" data-copy="cmd-step-b">Copy Step B Commands</button>
+        </div>
+      </div>
 
-<div class="step-item">
-<div class="step-head"><h3>Step C: Probe /api/status &amp; Open Explainer</h3>
-<label><input type="checkbox" class="step-gate" data-step="c"> Step C verified</label></div>
-<pre id="cmd-c">curl -fsS http://127.0.0.1:8745/api/status | python3 -m json.tool
+      <div class="step-item">
+        <div class="step-head">
+          <h3>Step C: Test /api/status &amp; Launch Explainer via xdg-open</h3>
+          <label><input type="checkbox" class="step-gate" data-step="c" /> Step C verified</label>
+        </div>
+        <pre id="cmd-step-c">curl -sS -i -H "Access-Control-Request-Private-Network: true" -X OPTIONS http://127.0.0.1:8745/api/status
+curl -sS http://127.0.0.1:8745/api/status | python3 -m json.tool
 xdg-open "https://swipswaps.github.io/fedora-45-xfce-usb-explainer/"</pre>
-<div class="btns"><button data-copy="cmd-c">Copy Step C</button>
-<button id="btn-probe">Probe 127.0.0.1:8745 Now</button></div>
-</div>
+        <div class="btns">
+          <button type="button" data-copy="cmd-step-c">Copy Step C Commands</button>
+          <button type="button" id="btn-probe-now" class="active">Probe 127.0.0.1:8745 Now</button>
+        </div>
+      </div>
 
-<div class="step-item">
-<div class="step-head"><h3>Step D: Audit Block Devices &amp; Unmount Target</h3>
-<label><input type="checkbox" class="step-gate" data-step="d"> Step D verified (target unmounted)</label></div>
-<pre id="cmd-d">lsblk -o NAME,PATH,SIZE,TRAN,MODEL,MOUNTPOINTS /dev/sda /dev/sdc
-udisksctl unmount -b /dev/sdc1
+      <div class="step-item">
+        <div class="step-head">
+          <h3>Step D: Audit Block Devices &amp; Unmount Mounted USB Partitions</h3>
+          <label><input type="checkbox" class="step-gate" data-step="d" /> Step D verified (target unmounted)</label>
+        </div>
+        <pre id="cmd-step-d">lsblk -o NAME,PATH,SIZE,TRAN,MODEL,FSTYPE,LABEL,MOUNTPOINTS
 ls -l /dev/disk/by-id/usb-*</pre>
-<div class="btns"><button data-copy="cmd-d">Copy Step D</button></div>
-</div>
+        <div class="btns">
+          <button type="button" data-copy="cmd-step-d">Copy Step D Commands</button>
+          <button type="button" id="btn-devices-now">Audit Block Devices</button>
+        </div>
+      </div>
 
-<div id="gate-summary" class="warn-text">Checklist: 0/4 steps checked.</div>
-</section>
+      <div id="gate-summary" class="warn-text">Checklist status: 0/4 steps checked. Complete Steps A–D before starting a write.</div>
+    </section>
 
-<section class="card"><h2>Interactive Device Classification Gate</h2>
-<div class="btns" id="gate-buttons">
-<button data-scenario="sdc_mounted" class="active">/dev/sdc (mounted /dev/sdc1)</button>
-<button data-scenario="sdc_ready">/dev/sdc (unmounted USB)</button>
-<button data-scenario="part_link">by-id …-part1 symlink</button>
-<button data-scenario="sda_root">/dev/sda (system disk)</button>
-</div>
-<pre id="gate-output"></pre>
-</section>
+    <section class="card">
+      <h2>Interactive Device Classification Gate</h2>
+      <div class="btns" id="gate-buttons">
+        <button data-scenario="sdb_thunar" class="active">Thunar-mounted USB (Fedora Xfce-Live-45)</button>
+        <button data-scenario="sdb_ready">Unmounted whole-disk USB (/dev/disk/by-id/usb-...)</button>
+        <button data-scenario="part_link">by-id ...-part1 symlink</button>
+        <button data-scenario="sda_root">System disk (/dev/sda)</button>
+      </div>
+      <pre id="gate-output"></pre>
+      <pre id="live-devices-output">[devices] Probe backend (/api/devices) to view connected USB by-id links and block devices.</pre>
+    </section>
 
-<section class="card"><h2>Guided Fedora 45 / Custom ISO &amp; USB Imager (Docker Plane)</h2>
-<p>Probes <code>http://127.0.0.1:8745/api/status</code> with <code>targetAddressSpace: 'loopback'</code>. When connected, runs ISO inspection/hashing and gated <code>dd</code> with live progress and logs.</p>
-<div class="row">
-<input id="iso-input" type="text" value="https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Spins/x86_64/iso/Fedora-Xfce-Live-45-1.4.x86_64.iso" placeholder="Local /path or https://…/file.iso">
-<input id="sha-input" type="text" value="66e695a5b1f4203822af220e30152c1e4837d640a3aabd51ac41c6ef2cb9180c" placeholder="Optional expected SHA-256">
-<button id="btn-inspect" class="active">1. Inspect &amp; Hash ISO</button>
-</div>
-<div class="row">
-<input id="dev-input" type="text" value="/dev/disk/by-id/usb-SanDisk_Ultra_4C530000321117105010-0:0" placeholder="Whole-disk USB path">
-<label style="font-size:.86rem"><input id="confirm-write" type="checkbox"> I understand dd overwrites the target USB</label>
-<button id="btn-write" class="danger">2. Start Guided dd</button>
-<button id="btn-refresh">Refresh Status &amp; Logs</button>
-</div>
-<div class="progress-wrap"><div id="job-bar" class="progress-bar"></div></div>
-<pre id="job-status">Backend status: probing http://127.0.0.1:8745/api/status …</pre>
-<pre id="job-logs">[logs] Waiting for backend connection.</pre>
-</section>
-</main>
-<footer>Dual-plane explainer · embedded steps + static Pages + optional localhost Docker backend</footer>
+    <section class="card">
+      <h2>Guided Fedora 45 / Custom ISO &amp; USB Imager (Docker Backend Plane)</h2>
+      <p>Probes <code>http://127.0.0.1:8745/api/status</code> and switches automatically to Docker backend mode when reachable.</p>
 
-<script>
-const API_BASE = "http://127.0.0.1:8745";
-const SCENARIOS = {
-  sdc_mounted: "Candidate: /dev/sdc (8:32) SanDisk Ultra\nMounts found on child /dev/sdc1 -> /run/media/owner/d-live testing xf amd64\nResult: protected=True / NOT SELECTABLE (zero bytes written).",
-  sdc_ready: "Candidate: /dev/disk/by-id/usb-SanDisk_Ultra_4C530000321117105010-0:0\nMounts: none | USB sysfs ancestry: verified | BLKROGET: 0 | Capacity >= ISO + 1 MiB\nResult: eligible after Step D unmount and explicit confirmation.",
-  part_link: "Candidate: /dev/disk/by-id/usb-…-part1\nCheck: rejects '-part' suffix and sysfs 'partition' attribute.\nResult: fail-closed STOP.",
-  sda_root: "Candidate: /dev/sda (8:0) FUJITSU MHW2080BJ G2\nCheck: transport sata, not usb; mounted at /, /boot, /boot/efi, /home.\nResult: protected=True / NOT SELECTABLE."
-};
-const out = document.getElementById("gate-output");
-document.querySelectorAll("#gate-buttons button").forEach(b => {
-  b.addEventListener("click", () => {
-    document.querySelectorAll("#gate-buttons button").forEach(x => x.classList.remove("active"));
-    b.classList.add("active");
-    out.textContent = SCENARIOS[b.dataset.scenario] || "";
-  });
-});
-out.textContent = SCENARIOS.sdc_mounted;
+      <div class="row">
+        <input id="iso-input" type="text"
+          value="https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Spins/x86_64/iso/Fedora-Xfce-Live-45-1.4.x86_64.iso"
+          placeholder="Local /path/to/file.iso or https://.../file.iso" />
+        <input id="sha-input" type="text"
+          value="66e695a5b1f4203822af220e30152c1e4837d640a3aabd51ac41c6ef2cb9180c"
+          placeholder="Optional expected SHA-256 (64 hex chars)" />
+        <button id="btn-inspect" class="active">1. Inspect &amp; Hash ISO</button>
+      </div>
 
-document.querySelectorAll("button[data-copy]").forEach(btn => {
-  btn.addEventListener("click", async () => {
-    const el = document.getElementById(btn.dataset.copy);
-    try {
-      await navigator.clipboard.writeText(el.textContent);
-      const prev = btn.textContent;
-      btn.textContent = "Copied!";
-      setTimeout(() => btn.textContent = prev, 1200);
-    } catch (_) { btn.textContent = "Select text to copy"; }
-  });
-});
+      <div class="row">
+        <input id="dev-input" type="text"
+          value="/dev/sdb"
+          placeholder="Whole-disk USB path from lsblk / by-id (e.g. /dev/sdb)" />
+        <label class="row" style="margin:0; font-size:0.86rem;">
+          <input id="confirm-write" type="checkbox" />
+          I understand dd overwrites the target USB drive
+        </label>
+        <button id="btn-write" class="danger">2. Start Guided dd</button>
+        <button id="btn-cancel">Cancel dd</button>
+        <button id="btn-refresh">Refresh Status &amp; Logs</button>
+      </div>
 
-const gates = document.querySelectorAll("input.step-gate");
-const summary = document.getElementById("gate-summary");
-function refreshGates() {
-  const n = Array.from(gates).filter(g => g.checked).length;
-  const t = gates.length;
-  summary.className = n === t ? "ok-text" : "warn-text";
-  summary.textContent = `Checklist: ${n}/${t} steps checked.` + (n === t ? " All prerequisites verified." : " Complete Steps A–D before writing.");
-}
-gates.forEach(g => g.addEventListener("change", refreshGates));
-refreshGates();
+      <div class="progress-wrap"><div id="job-bar" class="progress-bar"></div></div>
+      <pre id="job-status">Backend status: probing http://127.0.0.1:8745/api/status ...</pre>
+      <pre id="job-logs">[logs] Waiting for backend connection or user action.</pre>
+    </section>
+  </main>
 
-let connected = false;
+  <footer>
+    Dual-plane explainer · Embedded Steps A–D + step gates + Docker backend detection
+  </footer>
 
-function renderJob(payload) {
-  const job = payload.job || payload;
-  const pill = document.getElementById("plane-pill");
-  const bar = document.getElementById("job-bar");
-  const status = document.getElementById("job-status");
-  const logs = document.getElementById("job-logs");
-  if (connected) { pill.textContent = "Plane: Dual (Docker Backend Connected)"; pill.className = "pill live"; }
-  const pct = Number(job.progress_pct || 0);
-  bar.style.width = Math.max(0, Math.min(100, pct)) + "%";
-  status.textContent = [
-    `Phase:        ${job.phase || "idle"}`,
-    `Status:       ${job.message || ""}`,
-    `Progress:     ${pct}% (${job.bytes_done || 0} / ${job.bytes_total || 0} bytes)`,
-    `ISO Path:     ${job.iso_path || "(none)"}`,
-    `ISO SHA-256:  ${job.iso_sha256 || "(pending)"}`,
-    `Hash Match:   ${job.hash_match === null || job.hash_match === undefined ? "n/a" : String(job.hash_match)}`,
-    `Target USB:   ${job.target_device || "(not set)"}`,
-    `Command:      ${job.command_preview || "(none)"}`,
-    `Updated UTC:  ${job.updated_utc || ""}`
-  ].join("\n");
-  const lines = Array.isArray(job.logs) ? job.logs : [];
-  logs.textContent = lines.length ? lines.join("\n") : "[logs] No entries yet.";
-  logs.scrollTop = logs.scrollHeight;
-}
+  <script>
+    const API_BASE = "http://127.0.0.1:8745";
+    const SCENARIOS = {
+      sdb_thunar: [
+        "Observed: USB drive mounts in Thunar as 'Fedora Xfce-Live-45' but does not boot.",
+        "Checks: 1) Unmount partition in Thunar/udisksctl before re-writing; 2) confirm whole-disk device in lsblk; 3) ensure conv=fsync + sync completed; 4) select UEFI/USB boot entry in firmware."
+      ].join("\n"),
+      sdb_ready: [
+        "Candidate: Whole-disk USB resolved dynamically via lsblk / /dev/disk/by-id/usb-* (without -partN)",
+        "Mounts: none | USB sysfs ancestry: verified | BLKROGET: 0 | Capacity >= ISO + 1 MiB",
+        "Result: Eligible after unmounting any partitions and checking all 4 step gates + confirmation."
+      ].join("\n"),
+      part_link: [
+        "Candidate: /dev/disk/by-id/usb-...-part1",
+        "Check: Rejects '-part' suffix and sysfs 'partition' attribute.",
+        "Result: Fail-closed STOP — whole-disk image writes belong on the whole disk, not a partition."
+      ].join("\n"),
+      sda_root: [
+        "Candidate: /dev/sda (8:0) FUJITSU MHW2080BJ G2",
+        "Check: Transport is sata, not usb; mounted at /, /boot, /boot/efi, /home.",
+        "Result: protected=True / NOT SELECTABLE."
+      ].join("\n")
+    };
 
-async function probe() {
-  const pill = document.getElementById("plane-pill");
-  const status = document.getElementById("job-status");
-  try {
-    const res = await fetch(`${API_BASE}/api/status`, {
-      mode: "cors",
-      // Chrome 142+ LNA: declare loopback so mixed-content + permission checks pass.
-      // https://developer.chrome.com/docs/modern-web-guidance/guides/security/local-network-access
-      targetAddressSpace: "loopback"
+    const outEl = document.getElementById("gate-output");
+    const btns = document.querySelectorAll("#gate-buttons button");
+    function setScenario(key) {
+      outEl.textContent = SCENARIOS[key] || "";
+      btns.forEach(b => b.classList.toggle("active", b.dataset.scenario === key));
+    }
+    btns.forEach(b => b.addEventListener("click", () => setScenario(b.dataset.scenario)));
+    setScenario("sdb_thunar");
+
+    document.querySelectorAll("button[data-copy]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const targetId = btn.getAttribute("data-copy");
+        const el = document.getElementById(targetId);
+        if (!el) return;
+        try {
+          await navigator.clipboard.writeText(el.textContent);
+          const prev = btn.textContent;
+          btn.textContent = "Copied!";
+          setTimeout(() => { btn.textContent = prev; }, 1200);
+        } catch (err) {
+          btn.textContent = "Select text to copy";
+        }
+      });
     });
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const data = await res.json();
-    connected = true;
-    renderJob(data);
-  } catch (e) {
-    connected = false;
-    pill.textContent = "Plane: Static GitHub Pages";
-    pill.className = "pill";
-    status.textContent = [
-      "Docker backend not detected at http://127.0.0.1:8745.",
-      "1) Start docker.service:  sudo systemctl enable --now docker",
-      "2) Build/run:  docker build -t fedora-usb-backend:local . && docker run -d --name fedora-usb-backend --network host --privileged -v \"$PWD:/workspace\" -v /dev:/dev fedora-usb-backend:local",
-      "3) If the container is running but the pill stays static, allow Loopback network",
-      "   for this origin in chrome://settings/content/localNetwork (Chrome 142+).",
-      "   The page already sets targetAddressSpace: 'loopback' on fetch()."
-    ].join("\n");
-  }
-}
 
-document.getElementById("btn-probe").addEventListener("click", probe);
-document.getElementById("btn-refresh").addEventListener("click", probe);
+    const stepBoxes = document.querySelectorAll("input.step-gate");
+    const gateSummary = document.getElementById("gate-summary");
+    function refreshStepGates() {
+      const checked = Array.from(stepBoxes).filter(cb => cb.checked).length;
+      const total = stepBoxes.length;
+      if (checked === total) {
+        gateSummary.className = "ok-text";
+        gateSummary.textContent = `Checklist status: ${checked}/${total} steps verified.`;
+      } else {
+        gateSummary.className = "warn-text";
+        gateSummary.textContent = `Checklist status: ${checked}/${total} steps verified. Complete Steps A–D before starting a write.`;
+      }
+    }
+    stepBoxes.forEach(cb => cb.addEventListener("change", refreshStepGates));
+    refreshStepGates();
 
-document.getElementById("btn-inspect").addEventListener("click", async () => {
-  if (!connected) { alert("Backend not detected. Complete Steps A–C first."); return; }
-  const iso_source = document.getElementById("iso-input").value.trim();
-  const expected_sha256 = document.getElementById("sha-input").value.trim();
-  const res = await fetch(`${API_BASE}/api/iso/inspect`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ iso_source, expected_sha256 }),
-    targetAddressSpace: "loopback"
-  });
-  renderJob(await res.json());
-});
+    let backendConnected = false;
 
-document.getElementById("btn-write").addEventListener("click", async () => {
-  if (!connected) { alert("Backend not detected."); return; }
-  const all = Array.from(gates).every(g => g.checked);
-  if (!all) { alert("Check Steps A–D first."); return; }
-  if (!document.getElementById("confirm-write").checked) { alert("Check the overwrite confirmation."); return; }
-  const target_device = document.getElementById("dev-input").value.trim();
-  const res = await fetch(`${API_BASE}/api/dd/start`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ target_device, confirm_write: true }),
-    targetAddressSpace: "loopback"
-  });
-  renderJob(await res.json());
-});
+    function renderDevices(payload) {
+      const devBox = document.getElementById("live-devices-output");
+      const links = Array.isArray(payload.usb_by_id) ? payload.usb_by_id : [];
+      const lsblk = payload.lsblk || {};
+      const devs = Array.isArray(lsblk.blockdevices) ? lsblk.blockdevices : [];
+      const summary = devs.map(d => {
+        const mps = Array.isArray(d.mountpoints) ? d.mountpoints.filter(Boolean).join(",") : "";
+        const lbl = d.label ? ` lbl=${d.label}` : "";
+        const kids = Array.isArray(d.children) ? d.children.map(c => {
+          const cm = Array.isArray(c.mountpoints) ? c.mountpoints.filter(Boolean).join(",") : "";
+          const clbl = c.label ? ` lbl=${c.label}` : "";
+          return `${c.path}${clbl}[${cm || "unmounted"}]`;
+        }).join(", ") : "";
+        return `${d.path} (${d.tran || "n/a"}, ${d.size || 0}B${lbl}, mnt=${mps || "none"})${kids ? " -> " + kids : ""}`;
+      });
+      devBox.textContent = [
+        "USB by-id symlinks: " + (links.length ? links.map(x => `${x.link} -> ${x.target} (part=${x.is_partition_link})`).join(" | ") : "none detected"),
+        "Block devices:     " + (summary.length ? summary.join(" ; ") : "none")
+      ].join("\n");
+    }
 
-probe();
-setInterval(() => { if (connected) probe(); }, 2000);
-</script>
+    function renderJob(payload) {
+      const job = payload.job || payload;
+      const pill = document.getElementById("plane-pill");
+      const bar = document.getElementById("job-bar");
+      const statusBox = document.getElementById("job-status");
+      const logsBox = document.getElementById("job-logs");
+
+      if (backendConnected) {
+        pill.textContent = "Plane: Dual (Docker Backend Connected)";
+        pill.className = "pill live";
+      }
+      if (payload.lsblk || payload.usb_by_id) {
+        renderDevices(payload);
+      }
+
+      const pct = Number(job.progress_pct || 0);
+      bar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+
+      statusBox.textContent = [
+        `Phase:        ${job.phase || "idle"}`,
+        `Status:       ${job.message || ""}`,
+        `Progress:     ${pct}% (${job.bytes_done || 0} / ${job.bytes_total || 0} bytes)`,
+        `ISO Path:     ${job.iso_path || "(none)"}`,
+        `ISO SHA-256:  ${job.iso_sha256 || "(pending)"}`,
+        `Hash Match:   ${job.hash_match === null || job.hash_match === undefined ? "n/a" : String(job.hash_match)}`,
+        `Target USB:   ${job.target_device || "(not set)"}`,
+        `Command:      ${job.command_preview || "(none)"}`,
+        `Updated UTC:  ${job.updated_utc || ""}`
+      ].join("\n");
+
+      const lines = Array.isArray(job.logs) ? job.logs : [];
+      logsBox.textContent = lines.length ? lines.join("\n") : "[logs] No log entries yet.";
+      logsBox.scrollTop = logsBox.scrollHeight;
+    }
+
+    async function refreshStatus() {
+      const pill = document.getElementById("plane-pill");
+      const statusBox = document.getElementById("job-status");
+      try {
+        const res = await fetch(`${API_BASE}/api/status`, { mode: "cors" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        backendConnected = true;
+        renderJob(data);
+      } catch (err) {
+        backendConnected = false;
+        pill.textContent = "Plane: Static GitHub Pages";
+        pill.className = "pill";
+        statusBox.textContent = [
+          "Docker backend not detected at http://127.0.0.1:8745 (static explainer mode active).",
+          "Complete Steps A–C above to start docker.service, run fedora-usb-backend:local, and verify /api/status."
+        ].join("\n");
+      }
+    }
+
+    async function refreshDevices() {
+      if (!backendConnected) {
+        await refreshStatus();
+      }
+      if (!backendConnected) return;
+      const res = await fetch(`${API_BASE}/api/devices`, { mode: "cors" });
+      if (res.ok) {
+        renderDevices(await res.json());
+      }
+    }
+
+    document.getElementById("btn-probe-now").addEventListener("click", refreshStatus);
+    document.getElementById("btn-devices-now").addEventListener("click", refreshDevices);
+    document.getElementById("btn-refresh").addEventListener("click", refreshStatus);
+
+    document.getElementById("btn-inspect").addEventListener("click", async () => {
+      const iso_source = document.getElementById("iso-input").value.trim();
+      const expected_sha256 = document.getElementById("sha-input").value.trim();
+      if (!backendConnected) {
+        alert("Docker backend not detected at http://127.0.0.1:8745. Complete Steps A–C first.");
+        return;
+      }
+      const res = await fetch(`${API_BASE}/api/iso/inspect`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ iso_source, expected_sha256 })
+      });
+      renderJob(await res.json());
+    });
+
+    document.getElementById("btn-write").addEventListener("click", async () => {
+      const allChecked = Array.from(stepBoxes).every(cb => cb.checked);
+      const confirm_write = document.getElementById("confirm-write").checked;
+      const target_device = document.getElementById("dev-input").value.trim();
+      if (!backendConnected) {
+        alert("Docker backend not detected at http://127.0.0.1:8745.");
+        return;
+      }
+      if (!allChecked) {
+        alert("Complete and check Steps A–D first.");
+        return;
+      }
+      if (!confirm_write) {
+        alert("Check the dd overwrite confirmation box first.");
+        return;
+      }
+      const res = await fetch(`${API_BASE}/api/dd/start`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ target_device, confirm_write })
+      });
+      renderJob(await res.json());
+    });
+
+    document.getElementById("btn-cancel").addEventListener("click", async () => {
+      if (!backendConnected) return;
+      const res = await fetch(`${API_BASE}/api/dd/cancel`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}"
+      });
+      renderJob(await res.json());
+    });
+
+    refreshStatus();
+    setInterval(() => {
+      if (backendConnected) refreshStatus();
+    }, 2000);
+  </script>
 </body>
 </html>

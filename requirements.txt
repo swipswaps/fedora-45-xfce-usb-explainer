@@ -1,2 +1,2 @@
-# Python 3.10+ standard library only.
-# No external pip packages required.
+# Python 3.10+ standard library only (hashlib, http.server, json, os, pathlib,
+# re, shutil, subprocess, sys, threading, time, urllib.request). No pip packages required.
