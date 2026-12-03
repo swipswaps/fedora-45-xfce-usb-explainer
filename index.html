@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fedora 45 Xfce Verified USB Builder — GitHub Pages Explainer</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --card: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --ok: #3fb950;
+      --warn: #d29922;
+      --stop: #f85149;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    header, main, footer {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 1.25rem;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+    h1 { font-size: 1.45rem; margin: 0 0 0.25rem; }
+    h2 { font-size: 1.12rem; margin: 0 0 0.65rem; color: var(--accent); }
+    .sub { color: var(--muted); margin: 0; font-size: 0.92rem; }
+    .pill {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      padding: 0.35rem 0.7rem;
+      border-radius: 999px;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      background: var(--card);
+    }
+    .pill.live {
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.15rem;
+      margin-bottom: 1rem;
+    }
+    pre {
+      background: #090d13;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.75rem;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      margin: 0.5rem 0 0;
+    }
+    code { font-family: var(--mono); font-size: 0.88em; }
+    .btns { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0; }
+    button {
+      background: #21262d;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.45rem 0.75rem;
+      cursor: pointer;
+      font-size: 0.86rem;
+    }
+    button.active {
+      background: #1f6feb;
+      border-color: #388bfd;
+      color: #ffffff;
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Fedora 45 Xfce Verified USB Builder</h1>
+      <p class="sub">Dual-Plane Explainer · OpenPGP Release Verification · Mount-Guard &amp; Exclusive Descriptor Safety</p>
+    </div>
+    <div id="plane-pill" class="pill">Plane: Static GitHub Pages</div>
+  </header>
+
+  <main>
+    <div class="grid">
+      <section class="card">
+        <h2>Fedora 45 Release &amp; Key Verification</h2>
+        <p>Authenticates Fedora 45 Xfce Live metadata against Fedora's primary signing fingerprint before evaluating disks:</p>
+        <pre>Release:     Fedora Xfce Live 45 (x86_64)
+Fingerprint: 4F50A6114CD5C6976A7F1179655A4B02F577861E
+Image:       Fedora-Xfce-Live-45-1.4.x86_64.iso
+Size:        3,002,775,552 bytes
+SHA-256:     66e695a5b1f4203822af220e30152c1e4837d640a3aabd51ac41c6ef2cb9180c</pre>
+      </section>
+
+      <section class="card">
+        <h2>Mount-Guard &amp; Bitmask Safety</h2>
+        <p>Prevents accidental writes to active mounts or OS drives and masks <code>O_ACCMODE</code> rather than testing <code>O_RDONLY == 0</code>:</p>
+        <pre>Protected example: /dev/sdc (8:32) with /dev/sdc1 mounted
+Access-mode mask:  (flags &amp; os.O_ACCMODE) == os.O_RDONLY
+Exclusive open:    O_WRONLY | O_EXCL (write) / O_RDONLY | O_EXCL (read)
+Handoff command:   dd bs=4M conv=fsync (after post-open re-checks)</pre>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Interactive Device Classification Gate</h2>
+      <div class="btns" id="gate-buttons">
+        <button data-scenario="sdc_mounted" class="active">/dev/sdc (mounted /dev/sdc1)</button>
+        <button data-scenario="sdc_ready">/dev/sdc (unmounted USB)</button>
+        <button data-scenario="part_link">by-id ...-part1 symlink</button>
+        <button data-scenario="sda_root">/dev/sda (system disk)</button>
+      </div>
+      <pre id="gate-output"></pre>
+    </section>
+
+    <section class="card">
+      <h2>Optional Local Read-Only Audit Plane</h2>
+      <p>Run <code>python3 local_audit_server.py</code> locally to stream JSON reports from <code>127.0.0.1:8745/api/status</code>:</p>
+      <pre id="local-bridge">Checking http://127.0.0.1:8745/api/status ...</pre>
+    </section>
+  </main>
+
+  <footer>
+    Static GitHub Pages Explainer with optional localhost read-only bridge · No external assets required
+  </footer>
+
+  <script>
+    const SCENARIOS = {
+      sdc_mounted: [
+        "Candidate: /dev/sdc (8:32) SanDisk Ultra",
+        "Mounts found on child /dev/sdc1 -> /run/media/owner/d-live testing xf amd64",
+        "Result: protected=True / NOT SELECTABLE (audit-only exit 0, zero bytes written)."
+      ].join("\n"),
+      sdc_ready: [
+        "Candidate: /dev/disk/by-id/usb-SanDisk_Ultra_4C530000321117105010-0:0",
+        "Mounts: none | USB sysfs ancestry: verified | BLKROGET: 0 | Capacity >= ISO + 1 MiB",
+        "Result: Eligible after explicit operator confirmation; re-verifies ISO & fd before dd."
+      ].join("\n"),
+      part_link: [
+        "Candidate: /dev/disk/by-id/usb-...-part1",
+        "Check: Rejects '-part' suffix and sysfs 'partition' attribute.",
+        "Result: Fail-closed STOP — whole-disk image writes belong on the whole disk, not a partition."
+      ].join("\n"),
+      sda_root: [
+        "Candidate: /dev/sda (8:0) FUJITSU MHW2080BJ G2",
+        "Check: Transport is sata, not usb; mounted at /, /boot, /boot/efi, /home.",
+        "Result: protected=True / NOT SELECTABLE."
+      ].join("\n")
+    };
+
+    const outEl = document.getElementById("gate-output");
+    const btns = document.querySelectorAll("#gate-buttons button");
+    function setScenario(key) {
+      outEl.textContent = SCENARIOS[key] || "";
+      btns.forEach(b => b.classList.toggle("active", b.dataset.scenario === key));
+    }
+    btns.forEach(b => b.addEventListener("click", () => setScenario(b.dataset.scenario)));
+    setScenario("sdc_mounted");
+
+    (async function checkLocalBridge() {
+      const pill = document.getElementById("plane-pill");
+      const box = document.getElementById("local-bridge");
+      try {
+        const resp = await fetch("http://127.0.0.1:8745/api/status", { mode: "cors" });
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        const json = await resp.json();
+        pill.textContent = "Plane: Dual (127.0.0.1:8745 Live)";
+        pill.className = "pill live";
+        box.textContent = JSON.stringify(json, null, 2);
+      } catch (_err) {
+        pill.textContent = "Plane: Static GitHub Pages";
+        box.textContent = "Local read-only bridge not running (optional). Start with: python3 local_audit_server.py";
+      }
+    })();
+  </script>
+</body>
+</html>
