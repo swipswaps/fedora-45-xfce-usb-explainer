@@ -27,7 +27,7 @@
       line-height: 1.55;
     }
     header, main, footer {
-      max-width: 1060px;
+      max-width: 1080px;
       margin: 0 auto;
       padding: 1.25rem;
     }
@@ -41,6 +41,7 @@
     }
     h1 { font-size: 1.45rem; margin: 0 0 0.25rem; }
     h2 { font-size: 1.12rem; margin: 0 0 0.65rem; color: var(--accent); }
+    h3 { font-size: 0.98rem; margin: 0 0 0.4rem; color: var(--text); }
     .sub { color: var(--muted); margin: 0; font-size: 0.92rem; }
     .pill {
       font-family: var(--mono);
@@ -68,7 +69,6 @@
       margin-bottom: 1rem;
       min-width: 0;
     }
-    /* Wrap long lines inside <pre> so SHA-256 hashes and paths never clip */
     pre {
       background: #090d13;
       border: 1px solid var(--border);
@@ -93,16 +93,30 @@
       margin: 0.6rem 0;
       align-items: center;
     }
+    .step-item {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.75rem 0.9rem;
+      margin-bottom: 0.75rem;
+      background: #0e131a;
+    }
+    .step-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
     input[type="text"], input[type="checkbox"] {
       accent-color: var(--accent);
     }
     input[type="text"] {
-      flex: 1 1 260px;
+      flex: 1 1 250px;
       background: #090d13;
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 0.5rem 0.65rem;
+      padding: 0.48rem 0.65rem;
       font-family: var(--mono);
       font-size: 0.84rem;
     }
@@ -111,9 +125,9 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 0.48rem 0.8rem;
+      padding: 0.44rem 0.75rem;
       cursor: pointer;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
     }
     button:hover { border-color: var(--accent); }
     button.active {
@@ -141,6 +155,8 @@
       background: var(--ok);
       transition: width 0.25s ease;
     }
+    .ok-text { color: var(--ok); font-family: var(--mono); font-size: 0.82rem; }
+    .warn-text { color: var(--warn); font-family: var(--mono); font-size: 0.82rem; }
     footer {
       border-top: 1px solid var(--border);
       color: var(--muted);
@@ -152,7 +168,7 @@
   <header>
     <div>
       <h1>Fedora 45 Xfce Verified USB Builder</h1>
-      <p class="sub">Dual-Plane Explainer · OpenPGP Verification · Mount-Guard &amp; Guided ISO Imager</p>
+      <p class="sub">Dual-Plane Explainer · Embedded Manual &amp; Guided Steps · Docker Backend Detection</p>
     </div>
     <div id="plane-pill" class="pill">Plane: Static GitHub Pages</div>
   </header>
@@ -161,7 +177,7 @@
     <div class="grid">
       <section class="card">
         <h2>Fedora 45 Release &amp; Key Verification</h2>
-        <p>Authenticates Fedora 45 Xfce Live metadata against Fedora's signing key before evaluating disks:</p>
+        <p>Authenticates Fedora 45 Xfce Live metadata against Fedora's signing fingerprint before evaluating block devices:</p>
         <pre>Release:     Fedora Xfce Live 45 (x86_64)
 Fingerprint: 4F50A6114CD5C6976A7F1179655A4B02F577861E
 Image:       Fedora-Xfce-Live-45-1.4.x86_64.iso
@@ -171,13 +187,78 @@ SHA-256:     66e695a5b1f4203822af220e30152c1e4837d640a3aabd51ac41c6ef2cb9180c</p
 
       <section class="card">
         <h2>Mount-Guard &amp; Bitmask Safety</h2>
-        <p>Blocks writes to mounted or system disks and checks access mode via <code>O_ACCMODE</code>:</p>
+        <p>Protects mounted partitions and system drives, and checks open access modes via <code>O_ACCMODE</code>:</p>
         <pre>Protected example: /dev/sdc (8:32) with /dev/sdc1 mounted
 Access-mode mask:  (flags &amp; os.O_ACCMODE) == os.O_RDONLY
 Exclusive open:    O_WRONLY | O_EXCL (write) / O_RDONLY | O_EXCL (read)
 Handoff command:   dd bs=4M conv=fsync (after post-open re-checks)</pre>
       </section>
     </div>
+
+    <section class="card">
+      <h2>Step-by-Step Manual &amp; Local Environment Checklist (With Step Gates)</h2>
+      <p>Complete each check in order before launching or writing to a USB device. Every command block has a one-click copy button and a step gate so nothing runs out of order.</p>
+
+      <div class="step-item">
+        <div class="step-head">
+          <h3>Step A: Start Docker Service &amp; Confirm Daemon</h3>
+          <label><input type="checkbox" class="step-gate" data-step="a" /> Step A verified</label>
+        </div>
+        <pre id="cmd-step-a">cd /home/owner/Documents/6b1054c5-5294-83ea-83ee-402242860c73/repo
+sudo systemctl start docker.service
+docker info --format 'ServerVersion={{.ServerVersion}} Driver={{.Driver}}'</pre>
+        <div class="btns">
+          <button type="button" data-copy="cmd-step-a">Copy Step A Commands</button>
+        </div>
+      </div>
+
+      <div class="step-item">
+        <div class="step-head">
+          <h3>Step B: Build &amp; Start Local Docker Backend (127.0.0.1:8745)</h3>
+          <label><input type="checkbox" class="step-gate" data-step="b" /> Step B verified</label>
+        </div>
+        <pre id="cmd-step-b">docker build -t fedora-usb-backend:local .
+docker run --rm --privileged --network host \
+  -v /home/owner/Documents/6b1054c5-5294-83ea-83ee-402242860c73/repo:/workspace \
+  -v /dev:/dev \
+  -e BIND_HOST=127.0.0.1 \
+  -e PORT=8745 \
+  -e WORKSPACE_DIR=/workspace \
+  fedora-usb-backend:local</pre>
+        <div class="btns">
+          <button type="button" data-copy="cmd-step-b">Copy Step B Commands</button>
+        </div>
+      </div>
+
+      <div class="step-item">
+        <div class="step-head">
+          <h3>Step C: Test /api/status &amp; Launch Explainer via xdg-open</h3>
+          <label><input type="checkbox" class="step-gate" data-step="c" /> Step C verified</label>
+        </div>
+        <pre id="cmd-step-c">curl -sS -i -H "Access-Control-Request-Private-Network: true" -X OPTIONS http://127.0.0.1:8745/api/status
+curl -sS http://127.0.0.1:8745/api/status | python3 -m json.tool
+xdg-open "https://swipswaps.github.io/fedora-45-xfce-usb-explainer/"</pre>
+        <div class="btns">
+          <button type="button" data-copy="cmd-step-c">Copy Step C Commands</button>
+          <button type="button" id="btn-probe-now" class="active">Probe 127.0.0.1:8745 Now</button>
+        </div>
+      </div>
+
+      <div class="step-item">
+        <div class="step-head">
+          <h3>Step D: Audit Block Devices &amp; Unmount Mounted USB Partitions</h3>
+          <label><input type="checkbox" class="step-gate" data-step="d" /> Step D verified (target unmounted)</label>
+        </div>
+        <pre id="cmd-step-d">lsblk -o NAME,PATH,SIZE,TRAN,MODEL,MOUNTPOINTS /dev/sda /dev/sdc
+udisksctl unmount -b /dev/sdc1
+ls -l /dev/disk/by-id/usb-*</pre>
+        <div class="btns">
+          <button type="button" data-copy="cmd-step-d">Copy Step D Commands</button>
+        </div>
+      </div>
+
+      <div id="gate-summary" class="warn-text">Checklist status: 0/4 steps checked. Complete Steps A–D before starting a destructive write.</div>
+    </section>
 
     <section class="card">
       <h2>Interactive Device Classification Gate</h2>
@@ -191,13 +272,13 @@ Handoff command:   dd bs=4M conv=fsync (after post-open re-checks)</pre>
     </section>
 
     <section class="card">
-      <h2>Guided ISO &amp; USB Imager (Docker Backend Plane)</h2>
-      <p>When the local Docker backend is running on <code>http://127.0.0.1:8745</code>, this wizard guides you through Fedora 45 or any <code>.iso</code> file path/URL with live progress and full logs. In static mode, it displays the exact commands for your terminal.</p>
+      <h2>Guided Fedora 45 / Custom ISO &amp; USB Imager (Docker Backend Plane)</h2>
+      <p>Automatically probes <code>http://127.0.0.1:8745/api/status</code>. When connected, runs ISO inspection/hashing and gated <code>dd</code> with live progress, status, and full logs.</p>
 
       <div class="row">
         <input id="iso-input" type="text"
           value="https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Spins/x86_64/iso/Fedora-Xfce-Live-45-1.4.x86_64.iso"
-          placeholder="Enter local /path/to/image.iso or https://.../image.iso" />
+          placeholder="Local /path/to/file.iso or https://.../file.iso" />
         <input id="sha-input" type="text"
           value="66e695a5b1f4203822af220e30152c1e4837d640a3aabd51ac41c6ef2cb9180c"
           placeholder="Optional expected SHA-256 (64 hex chars)" />
@@ -207,7 +288,7 @@ Handoff command:   dd bs=4M conv=fsync (after post-open re-checks)</pre>
       <div class="row">
         <input id="dev-input" type="text"
           value="/dev/disk/by-id/usb-SanDisk_Ultra_4C530000321117105010-0:0"
-          placeholder="Target whole-disk USB path (e.g. /dev/disk/by-id/usb-...)" />
+          placeholder="Whole-disk USB path (e.g. /dev/disk/by-id/usb-...)" />
         <label class="row" style="margin:0; font-size:0.86rem;">
           <input id="confirm-write" type="checkbox" />
           I understand dd overwrites the target USB drive
@@ -223,7 +304,7 @@ Handoff command:   dd bs=4M conv=fsync (after post-open re-checks)</pre>
   </main>
 
   <footer>
-    Dual-plane explainer · Static GitHub Pages + optional localhost Docker backend · Full status and log transparency
+    Dual-plane explainer · Embedded manual &amp; step gates + static GitHub Pages + optional localhost Docker backend
   </footer>
 
   <script>
@@ -237,7 +318,7 @@ Handoff command:   dd bs=4M conv=fsync (after post-open re-checks)</pre>
       sdc_ready: [
         "Candidate: /dev/disk/by-id/usb-SanDisk_Ultra_4C530000321117105010-0:0",
         "Mounts: none | USB sysfs ancestry: verified | BLKROGET: 0 | Capacity >= ISO + 1 MiB",
-        "Result: Eligible after explicit operator confirmation; re-verifies ISO & fd before dd."
+        "Result: Eligible after Step D unmount and explicit operator confirmation."
       ].join("\n"),
       part_link: [
         "Candidate: /dev/disk/by-id/usb-...-part1",
@@ -259,6 +340,38 @@ Handoff command:   dd bs=4M conv=fsync (after post-open re-checks)</pre>
     }
     btns.forEach(b => b.addEventListener("click", () => setScenario(b.dataset.scenario)));
     setScenario("sdc_mounted");
+
+    document.querySelectorAll("button[data-copy]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const targetId = btn.getAttribute("data-copy");
+        const el = document.getElementById(targetId);
+        if (!el) return;
+        try {
+          await navigator.clipboard.writeText(el.textContent);
+          const prev = btn.textContent;
+          btn.textContent = "Copied!";
+          setTimeout(() => { btn.textContent = prev; }, 1200);
+        } catch (_) {
+          btn.textContent = "Select text to copy";
+        }
+      });
+    });
+
+    const stepBoxes = document.querySelectorAll("input.step-gate");
+    const gateSummary = document.getElementById("gate-summary");
+    function refreshStepGates() {
+      const checked = Array.from(stepBoxes).filter(cb => cb.checked).length;
+      const total = stepBoxes.length;
+      if (checked === total) {
+        gateSummary.className = "ok-text";
+        gateSummary.textContent = `Checklist status: ${checked}/${total} steps verified. All prerequisite checks marked complete.`;
+      } else {
+        gateSummary.className = "warn-text";
+        gateSummary.textContent = `Checklist status: ${checked}/${total} steps verified. Complete Steps A–D before starting a destructive write.`;
+      }
+    }
+    stepBoxes.forEach(cb => cb.addEventListener("change", refreshStepGates));
+    refreshStepGates();
 
     let backendConnected = false;
 
@@ -309,18 +422,19 @@ Handoff command:   dd bs=4M conv=fsync (after post-open re-checks)</pre>
         pill.className = "pill";
         statusBox.textContent = [
           "Docker backend not detected at http://127.0.0.1:8745 (static explainer mode active).",
-          "To enable guided ISO inspection & dd progress in the browser, run:",
-          "  docker build -t fedora-usb-backend:local .",
-          "  docker run --rm --privileged --network host -v \"$PWD:/workspace\" -v /dev:/dev fedora-usb-backend:local"
+          "Follow Steps A–C above to start docker.service, run fedora-usb-backend:local, and test /api/status."
         ].join("\n");
       }
     }
+
+    document.getElementById("btn-probe-now").addEventListener("click", refreshStatus);
+    document.getElementById("btn-refresh").addEventListener("click", refreshStatus);
 
     document.getElementById("btn-inspect").addEventListener("click", async () => {
       const iso_source = document.getElementById("iso-input").value.trim();
       const expected_sha256 = document.getElementById("sha-input").value.trim();
       if (!backendConnected) {
-        alert("Docker backend not detected on 127.0.0.1:8745. Start the Docker backend first or use CLI commands shown.");
+        alert("Docker backend not detected at http://127.0.0.1:8745. Complete Steps A–C first.");
         return;
       }
       const res = await fetch(`${API_BASE}/api/iso/inspect`, {
@@ -333,10 +447,19 @@ Handoff command:   dd bs=4M conv=fsync (after post-open re-checks)</pre>
     });
 
     document.getElementById("btn-write").addEventListener("click", async () => {
-      const target_device = document.getElementById("dev-input").value.trim();
+      const allChecked = Array.from(stepBoxes).every(cb => cb.checked);
       const confirm_write = document.getElementById("confirm-write").checked;
+      const target_device = document.getElementById("dev-input").value.trim();
       if (!backendConnected) {
-        alert("Docker backend not detected on 127.0.0.1:8745.");
+        alert("Docker backend not detected at http://127.0.0.1:8745.");
+        return;
+      }
+      if (!allChecked) {
+        alert("Complete and check Steps A–D in the checklist before starting dd.");
+        return;
+      }
+      if (!confirm_write) {
+        alert("Check the dd overwrite confirmation box first.");
         return;
       }
       const res = await fetch(`${API_BASE}/api/dd/start`, {
@@ -347,8 +470,6 @@ Handoff command:   dd bs=4M conv=fsync (after post-open re-checks)</pre>
       const data = await res.json();
       renderJob(data);
     });
-
-    document.getElementById("btn-refresh").addEventListener("click", refreshStatus);
 
     refreshStatus();
     setInterval(() => {
