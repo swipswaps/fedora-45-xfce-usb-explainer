@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 Dual-plane local Docker/localhost backend for Fedora 45 Xfce USB explainer.
-Exposes /api/status, /api/logs, /api/iso/inspect, and /api/dd/start with
-CORS and Private Network Access headers and full persistent/live logs.
+Exposes /api/status, /api/devices, /api/logs, /api/iso/inspect,
+/api/dd/start, and /api/dd/cancel with CORS and Private Network Access headers.
 """
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -26,6 +26,7 @@ LOG_FILE = EVIDENCE_DIR / "guided-dd-session.log"
 DOWNLOAD_DIR = WORKSPACE / "fedora-usb-media"
 
 LOCK = threading.Lock()
+ACTIVE_PROC = None
 JOB = {
     "phase": "idle",
     "message": "Docker backend online. Ready to inspect ISO or audit target block devices.",
@@ -89,6 +90,23 @@ def read_lsblk():
         return {"available": True, "blockdevices": data.get("blockdevices", [])}
     except Exception as exc:
         return {"available": False, "reason": str(exc), "blockdevices": []}
+
+
+def usb_by_id_links():
+    by_id_dir = Path("/dev/disk/by-id")
+    links = []
+    if by_id_dir.is_dir():
+        for entry in sorted(by_id_dir.glob("usb-*")):
+            try:
+                resolved = str(entry.resolve())
+            except Exception:
+                resolved = ""
+            links.append({
+                "link": str(entry),
+                "target": resolved,
+                "is_partition_link": "-part" in entry.name,
+            })
+    return links
 
 
 def hash_iso(path_obj, expected_sha=""):
@@ -174,6 +192,7 @@ def handle_inspect(req):
 
 
 def handle_dd(req):
+    global ACTIVE_PROC
     confirmed = bool(req.get("confirm_write", False))
     dev = (req.get("target_device") or "").strip()
     cur = snap_job()
@@ -225,8 +244,11 @@ def handle_dd(req):
     )
 
     def _run():
+        global ACTIVE_PROC
         try:
             proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+            with LOCK:
+                ACTIVE_PROC = proc
             assert proc.stdout is not None
             for raw in proc.stdout:
                 line = raw.strip()
@@ -238,17 +260,34 @@ def handle_dd(req):
                     done = int(m.group(1))
                     set_state(bytes_done=done, progress_pct=min(100.0, round((done / total) * 100.0, 2)))
             rc = proc.wait()
+            with LOCK:
+                ACTIVE_PROC = None
             if rc == 0:
                 log_line(f"dd completed (exit 0) on {dev}.")
                 set_state(phase="completed", message=f"dd completed (exit 0) on {dev}.", progress_pct=100.0, bytes_done=total, return_code=0)
             else:
-                log_line(f"dd failed with exit code {rc}.")
-                set_state(phase="error", message=f"dd failed with exit code {rc}.", return_code=rc)
+                log_line(f"dd exited with code {rc}.")
+                set_state(phase="error", message=f"dd exited with code {rc}.", return_code=rc)
         except Exception as exc:
+            with LOCK:
+                ACTIVE_PROC = None
             log_line(f"ERROR executing dd: {exc!r}")
             set_state(phase="error", message=f"dd error: {exc}", return_code=-1)
 
     threading.Thread(target=_run, daemon=True).start()
+    return snap_job()
+
+
+def handle_cancel():
+    global ACTIVE_PROC
+    with LOCK:
+        proc = ACTIVE_PROC
+    if proc is not None and proc.poll() is None:
+        proc.terminate()
+        log_line("Sent SIGTERM to active dd process.")
+        set_state(phase="cancelling", message="Terminating active dd process...")
+    else:
+        log_line("No active dd process to cancel.")
     return snap_job()
 
 
@@ -279,7 +318,16 @@ class Handler(BaseHTTPRequestHandler):
                 "workspace": str(WORKSPACE),
                 "builder_present": (WORKSPACE / "fedora_xfce_usb.py").is_file(),
                 "lsblk": read_lsblk(),
+                "usb_by_id": usb_by_id_links(),
                 "job": snap_job(),
+            }
+            self._headers(200)
+            self.wfile.write(json.dumps(body, indent=2).encode("utf-8"))
+        elif self.path == "/api/devices":
+            body = {
+                "ok": True,
+                "lsblk": read_lsblk(),
+                "usb_by_id": usb_by_id_links(),
             }
             self._headers(200)
             self.wfile.write(json.dumps(body, indent=2).encode("utf-8"))
@@ -305,6 +353,10 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(json.dumps({"ok": True, "job": st}, indent=2).encode("utf-8"))
         elif self.path == "/api/dd/start":
             st = handle_dd(req)
+            self._headers(200)
+            self.wfile.write(json.dumps({"ok": True, "job": st}, indent=2).encode("utf-8"))
+        elif self.path == "/api/dd/cancel":
+            st = handle_cancel()
             self._headers(200)
             self.wfile.write(json.dumps({"ok": True, "job": st}, indent=2).encode("utf-8"))
         else:

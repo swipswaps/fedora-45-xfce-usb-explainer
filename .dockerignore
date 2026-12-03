@@ -1,0 +1,7 @@
+.git
+.build-backups
+.build-evidence
+fedora-usb-media
+*.iso
+__pycache__
+*.pyc

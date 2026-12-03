@@ -27,6 +27,7 @@ jobs:
           test -s README.txt
           test -s requirements.txt
           test -f Dockerfile
+          test -f .dockerignore
           python3 -m py_compile docker_backend_server.py
 
       - name: Configure GitHub Pages

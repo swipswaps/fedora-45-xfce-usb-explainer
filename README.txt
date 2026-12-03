@@ -10,9 +10,9 @@ This repository provides:
    interactive device classification checks, embedded Steps A-D with copy
    buttons and step-gate checkboxes (0/4 to 4/4), and automatic Docker
    backend detection on http://127.0.0.1:8745.
-3. docker_backend_server.py and Dockerfile: Local Docker service on
-   127.0.0.1:8745 with CORS and Private Network Access headers, ISO
-   inspection/hashing, block device reporting, and gated dd streaming.
+3. docker_backend_server.py, Dockerfile, and .dockerignore: Local Docker
+   service on 127.0.0.1:8745 with CORS and Private Network Access headers,
+   ISO inspection/hashing, USB device reporting, and gated dd streaming.
 4. .github/workflows/pages.yml: GitHub Actions workflow using
    actions/configure-pages@v5, actions/upload-pages-artifact@v4, and
    actions/deploy-pages@v4.

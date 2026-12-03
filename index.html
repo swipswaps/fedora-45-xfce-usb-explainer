@@ -255,6 +255,7 @@ udisksctl unmount -b /dev/sdc1
 ls -l /dev/disk/by-id/usb-*</pre>
         <div class="btns">
           <button type="button" data-copy="cmd-step-d">Copy Step D Commands</button>
+          <button type="button" id="btn-devices-now">Audit Block Devices</button>
         </div>
       </div>
 
@@ -270,6 +271,7 @@ ls -l /dev/disk/by-id/usb-*</pre>
         <button data-scenario="sda_root">/dev/sda (system disk)</button>
       </div>
       <pre id="gate-output"></pre>
+      <pre id="live-devices-output">[devices] Probe backend (/api/devices) to view connected USB by-id links and block devices.</pre>
     </section>
 
     <section class="card">
@@ -295,6 +297,7 @@ ls -l /dev/disk/by-id/usb-*</pre>
           I understand dd overwrites the target USB drive
         </label>
         <button id="btn-write" class="danger">2. Start Guided dd</button>
+        <button id="btn-cancel">Cancel dd</button>
         <button id="btn-refresh">Refresh Status &amp; Logs</button>
       </div>
 
@@ -376,6 +379,25 @@ ls -l /dev/disk/by-id/usb-*</pre>
 
     let backendConnected = false;
 
+    function renderDevices(payload) {
+      const devBox = document.getElementById("live-devices-output");
+      const links = Array.isArray(payload.usb_by_id) ? payload.usb_by_id : [];
+      const lsblk = payload.lsblk || {};
+      const devs = Array.isArray(lsblk.blockdevices) ? lsblk.blockdevices : [];
+      const summary = devs.map(d => {
+        const mps = Array.isArray(d.mountpoints) ? d.mountpoints.filter(Boolean).join(",") : "";
+        const kids = Array.isArray(d.children) ? d.children.map(c => {
+          const cm = Array.isArray(c.mountpoints) ? c.mountpoints.filter(Boolean).join(",") : "";
+          return `${c.path}[${cm || "unmounted"}]`;
+        }).join(", ") : "";
+        return `${d.path} (${d.tran || "n/a"}, ${d.size || 0}B, mnt=${mps || "none"})${kids ? " -> " + kids : ""}`;
+      });
+      devBox.textContent = [
+        "USB by-id symlinks: " + (links.length ? links.map(x => `${x.link} -> ${x.target} (part=${x.is_partition_link})`).join(" | ") : "none detected"),
+        "Block devices:     " + (summary.length ? summary.join(" ; ") : "none")
+      ].join("\n");
+    }
+
     function renderJob(payload) {
       const job = payload.job || payload;
       const pill = document.getElementById("plane-pill");
@@ -386,6 +408,9 @@ ls -l /dev/disk/by-id/usb-*</pre>
       if (backendConnected) {
         pill.textContent = "Plane: Dual (Docker Backend Connected)";
         pill.className = "pill live";
+      }
+      if (payload.lsblk || payload.usb_by_id) {
+        renderDevices(payload);
       }
 
       const pct = Number(job.progress_pct || 0);
@@ -428,7 +453,19 @@ ls -l /dev/disk/by-id/usb-*</pre>
       }
     }
 
+    async function refreshDevices() {
+      if (!backendConnected) {
+        await refreshStatus();
+      }
+      if (!backendConnected) return;
+      const res = await fetch(`${API_BASE}/api/devices`, { mode: "cors" });
+      if (res.ok) {
+        renderDevices(await res.json());
+      }
+    }
+
     document.getElementById("btn-probe-now").addEventListener("click", refreshStatus);
+    document.getElementById("btn-devices-now").addEventListener("click", refreshDevices);
     document.getElementById("btn-refresh").addEventListener("click", refreshStatus);
 
     document.getElementById("btn-inspect").addEventListener("click", async () => {
@@ -443,8 +480,7 @@ ls -l /dev/disk/by-id/usb-*</pre>
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ iso_source, expected_sha256 })
       });
-      const data = await res.json();
-      renderJob(data);
+      renderJob(await res.json());
     });
 
     document.getElementById("btn-write").addEventListener("click", async () => {
@@ -468,8 +504,17 @@ ls -l /dev/disk/by-id/usb-*</pre>
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ target_device, confirm_write })
       });
-      const data = await res.json();
-      renderJob(data);
+      renderJob(await res.json());
+    });
+
+    document.getElementById("btn-cancel").addEventListener("click", async () => {
+      if (!backendConnected) return;
+      const res = await fetch(`${API_BASE}/api/dd/cancel`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}"
+      });
+      renderJob(await res.json());
     });
 
     refreshStatus();
